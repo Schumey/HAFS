@@ -62,6 +62,33 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a machine that hides its base weight shows the plates and stores the total', (tester) async {
+    await tester.pumpWidget(HafsApp(app: app));
+    await tester.pumpAndSettle();
+    final repo = app.repo!;
+    final g = repo.addGym('Studio');
+    final m = repo.saveEquipment(gymId: g, name: 'Hackenschmidt', type: 'machine_plate',
+        steps: '{"base": 40.8, "plates": [25, 10, 5, 2.5, 1.25], "sides": 2, "hide_base": true}', baseWeight: 40.8);
+    repo.setExercisesOf(m, {'e1'});
+    repo.local.upsert('target', {'id': 't1', 'owner': 'u1', 'updated_at': '2026-02-01T00:00:00+00:00', 'deleted': 0, 'exercise_id': 'e1',
+        'equipment_id': '', 'weight': 140.8, 'reps': 8, 'reason': '', 'reason_code': 'manual', 'reason_params': '{}'}, dirty: false);
+    app.changed();
+    await tester.tap(find.text('Workout starten'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Übung hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bankdrücken'));
+    await tester.pumpAndSettle();
+    expect(find.text('100'), findsOneWidget); // the plates only
+    expect(find.textContaining('100 kg × 8'), findsOneWidget); // the suggestion too
+    await tester.tap(find.text('Satz fertig'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Satz 1: 100 kg × 8'), findsOneWidget);
+    expect(repo.local.row('SELECT weight, equipment_id FROM workout_set')!, {'weight': 140.8, 'equipment_id': m}); // stored with the base
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('after the planned sets the main button moves on to the next exercise; an extra set stays possible', (tester) async {
     await tester.pumpWidget(HafsApp(app: app));
     await tester.pumpAndSettle();
