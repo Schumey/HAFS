@@ -18,7 +18,7 @@ class ExerciseInfo {
 }
 
 class SetRow {
-  SetRow(this.id, this.setNo, this.weight, this.reps, this.kind, this.doneAt, [this.durationSeconds, this.note = '', this.attachment = '']);
+  SetRow(this.id, this.setNo, this.weight, this.reps, this.kind, this.doneAt, [this.durationSeconds, this.note = '', this.attachment = '', this.equipmentId]);
 
   final String id;
   final int? setNo;
@@ -31,6 +31,9 @@ class SetRow {
 
   /// Griff oder Seil am Kabelzug (Schlüssel aus attachments.dart), sonst leer.
   final String attachment;
+
+  /// Gerät des Satzes (für ein im Training ausgeblendetes Grundgewicht), `null` = ohne Gerät.
+  final String? equipmentId;
 }
 
 class WorkoutExercise {
@@ -66,7 +69,7 @@ class WorkoutSummary {
 
 /// Vorbelegung für die Satzeingabe einer Übung.
 class EntryDefaults {
-  EntryDefaults({required this.weight, required this.reps, required this.step, this.target, this.lastTime = const [], this.steps, this.warmSteps});
+  EntryDefaults({required this.weight, required this.reps, required this.step, this.target, this.lastTime = const [], this.steps, this.warmSteps, this.hiddenBase = 0});
 
   final double weight;
   final int reps;
@@ -79,6 +82,9 @@ class EntryDefaults {
 
   /// Stufen für Aufwärmsätze: der Stapel ohne Zusatzgewichte (sonst wie [steps]).
   final List<double>? warmSteps;
+
+  /// Grundgewicht, das das Training nicht anzeigt (siehe [hiddenBase] in steps.dart); alle Gewichte hier enthalten es.
+  final double hiddenBase;
 }
 
 /// Die Trainingslogik der App auf der lokalen Datenbank. Jede Änderung wird zum Senden vorgemerkt.
@@ -223,7 +229,7 @@ class Repo {
   /// Die Übungen eines Workouts in der Reihenfolge des ersten Satzes, mit ihren Sätzen.
   List<WorkoutExercise> workoutDetail(String workoutId) {
     final rows = local.rows(
-        'SELECT s.id, s.exercise_id, s.set_no, s.weight, s.reps, s.duration_s, s.note, s.attachment, s.kind, s.done_at, e.name, e.kind ekind, e.catalog_key '
+        'SELECT s.id, s.exercise_id, s.equipment_id, s.set_no, s.weight, s.reps, s.duration_s, s.note, s.attachment, s.kind, s.done_at, e.name, e.kind ekind, e.catalog_key '
         'FROM workout_set s JOIN exercise e ON e.id = s.exercise_id '
         'WHERE s.workout_id = ? AND s.deleted = 0 ORDER BY s.done_at, s.set_no',
         [workoutId]);
@@ -236,7 +242,7 @@ class Repo {
         return WorkoutExercise(ExerciseInfo(eid, r['name'] as String, r['ekind'] as String, r['catalog_key'] as String, null), []);
       });
       entry.sets.add(SetRow(r['id'] as String, r['set_no'] as int?, (r['weight'] as num?)?.toDouble(), r['reps'] as int?,
-          r['kind'] as String, r['done_at'] as String, r['duration_s'] as int?, r['note'] as String, r['attachment'] as String));
+          r['kind'] as String, r['done_at'] as String, r['duration_s'] as int?, r['note'] as String, r['attachment'] as String, r['equipment_id'] as String?));
     }
     return [for (final id in order) out[id]!];
   }
@@ -255,11 +261,11 @@ class Repo {
     if (w == null) return [];
     return [
       for (final r in local.rows(
-          'SELECT id, set_no, weight, reps, kind, done_at, note, attachment FROM workout_set '
+          'SELECT id, equipment_id, set_no, weight, reps, kind, done_at, note, attachment FROM workout_set '
           'WHERE workout_id = ? AND exercise_id = ? AND deleted = 0 ORDER BY done_at, set_no',
           [w['workout_id'], exerciseId]))
         SetRow(r['id'] as String, r['set_no'] as int?, (r['weight'] as num?)?.toDouble(), r['reps'] as int?, r['kind'] as String,
-            r['done_at'] as String, null, r['note'] as String, r['attachment'] as String),
+            r['done_at'] as String, null, r['note'] as String, r['attachment'] as String, r['equipment_id'] as String?),
     ];
   }
 
@@ -305,6 +311,7 @@ class Repo {
       lastTime: last,
       steps: steps,
       warmSteps: warmSteps,
+      hiddenBase: hiddenBase(stepsJson),
     );
   }
 

@@ -45,12 +45,18 @@ export const stepWeight = (weight, steps, dir, fallback = 2.5) => {
 // The same wall-clock stamp on another day (`day` = "YYYY-MM-DD"): moving a finished workout keeps its times.
 export const moveToDay = (stamp, day) => (stamp ? `${day}${String(stamp).slice(10)}` : stamp);
 
-// "62,5 kg × 8" style summary of one set (`fmt` writes numbers).
-export const setLine = (s, kind, fmt) => {
+// A weight as the logger shows it: without the base weight a plate machine hides (`hidden_base`, never below 0).
+export const shownWeight = (w, hidden = 0) => (hidden > 0 && Number.isFinite(w) ? Math.max(0, Math.round((w - hidden) * 10000) / 10000) : w);
+
+// The hidden base weight of a set of the exercise `info`: only for sets on the equipment the logger uses (no equipment = it).
+export const hiddenOf = (info, s) => (info.hidden_base > 0 && (s?.equipment_id ?? info.equipment_id) === info.equipment_id ? info.hidden_base : 0);
+
+// "62,5 kg × 8" style summary of one set (`fmt` writes numbers; `hidden` = base weight taken off for the display).
+export const setLine = (s, kind, fmt, hidden = 0) => {
   if (kind === "time") return `${s.duration_s ?? 0} s`;
   if (kind === "cardio") return `${Math.round((s.duration_s ?? 0) / 60)} min`;
   const reps = s.reps != null ? `${s.reps}` : "";
-  return s.weight ? `${fmt(s.weight)} kg × ${reps}` : reps ? `${reps} ×` : "";
+  return s.weight ? `${fmt(shownWeight(s.weight, hidden))} kg × ${reps}` : reps ? `${reps} ×` : "";
 };
 
 // Weight of a warm-up set: `pct` percent of the working weight (or a fixed weight in kg), on a weight the equipment offers
@@ -62,7 +68,9 @@ export const warmupWeight = (base, pct, steps, fixed = null) => {
 };
 
 // The weight of the next warm-up set of an exercise (fixed weight or percentage of the working weight).
-export const warmupFor = (info) => warmupWeight(info.target_weight, info.warmup.pct, info.warm_steps || info.steps, info.warmup.weight);
+// A fixed warm-up weight on a machine that hides its base weight means the plates (what the logger shows).
+export const warmupFor = (info) => warmupWeight(info.target_weight, info.warmup.pct, info.warm_steps || info.steps,
+  info.warmup.weight > 0 ? info.warmup.weight + (info.hidden_base > 0 ? info.hidden_base : 0) : info.warmup.weight);
 
 // Is a warm-up set due? Planned warm-up sets not yet logged (or skipped) of an exercise: with a fixed weight at once, with a
 // percentage only when there is a working weight to take it of.
@@ -207,11 +215,12 @@ export function installSession(Panel, { edit, esc }) {
       if (warmupDue(info, this._sessAllOf(info.exercise_id), S.skipWarm.has(info.exercise_id))) {
         // the next set is a warm-up: a percentage of the working weight
         const w = info.warmup;
-        S.drafts[i] = { warm: true, weight: fmt(warmupFor(info)), reps: String(w.reps), secs: "" };
+        S.drafts[i] = { warm: true, weight: fmt(shownWeight(warmupFor(info), info.hidden_base)), reps: String(w.reps), secs: "" };
         return S.drafts[i];
       }
       const d = startDraft(info, this._sessDoneOf(info.exercise_id));
-      S.drafts[i] = { weight: d.weight != null ? fmt(d.weight) : "", reps: d.reps != null ? String(d.reps) : "",
+      // the input holds what the workout shows: without a hidden base weight (it is added again when the set is saved)
+      S.drafts[i] = { weight: d.weight != null ? fmt(shownWeight(d.weight, info.hidden_base)) : "", reps: d.reps != null ? String(d.reps) : "",
         secs: d.secs != null ? String(info.kind === "cardio" ? Math.round(d.secs / 60) : d.secs) : "" };
     }
     return S.drafts[i];
@@ -219,7 +228,8 @@ export function installSession(Panel, { edit, esc }) {
 
   P._sessStep = function (i, dir) {
     const info = this._sessInfoAt(i), d = this._sessDraft(i);
-    d.weight = this._stepFmt()(stepWeight(num(d.weight), info.steps, dir));
+    const hidden = info.hidden_base > 0 ? info.hidden_base : 0, cur = num(d.weight);
+    d.weight = this._stepFmt()(shownWeight(stepWeight(cur == null ? cur : cur + hidden, info.steps, dir), hidden));
     this._sessDraw();
   };
 
@@ -231,7 +241,8 @@ export function installSession(Panel, { edit, esc }) {
 
   P._sessSaveSet = async function (i) {
     const S = this._sess, info = S.exercises[i], d = this._sessDraft(i);
-    const weight = num(d.weight), reps = num(d.reps), secs = num(d.secs);
+    const typed = num(d.weight), reps = num(d.reps), secs = num(d.secs);
+    const weight = typed != null && info.hidden_base > 0 ? Math.round((typed + info.hidden_base) * 10000) / 10000 : typed;   // stored with the base
     const timed = info.kind === "time" || info.kind === "cardio";
     if (timed ? !secs : !reps) { this._toast(this._t("err_numbers", info.name)); return; }
     const now = new Date();
@@ -242,7 +253,7 @@ export function installSession(Panel, { edit, esc }) {
       target_weight: info.target_weight ?? null, target_reps: info.target_reps ?? null, done_at: localStamp(now) };
     S.busy = true;
     try { await this._sessPush({ workout_set: [rec] }); } finally { S.busy = false; }
-    S.sets.push({ id: rec.id, exercise_id: rec.exercise_id, set_no: rec.set_no, weight: rec.weight, reps: rec.reps, duration_s: rec.duration_s,
+    S.sets.push({ id: rec.id, exercise_id: rec.exercise_id, equipment_id: rec.equipment_id, set_no: rec.set_no, weight: rec.weight, reps: rec.reps, duration_s: rec.duration_s,
       kind: rec.kind, done_at: rec.done_at });
     delete S.drafts[i];
     this._sessDraft(i);   // the next set starts with the one just logged
@@ -385,8 +396,9 @@ export function installSession(Panel, { edit, esc }) {
       const all = this._sessAllOf(x.exercise_id), d = this._sessDraft(i);
       let work = 0;
       const reps = x.reps_min && x.reps_max ? (x.reps_min === x.reps_max ? `${x.reps_min}` : `${x.reps_min}–${x.reps_max}`) : x.reps_max || x.reps_min || "";
-      const target = [x.sets && reps ? `${x.sets} × ${reps}` : x.sets ? `${x.sets} ×` : reps, x.target_weight != null ? `${fmt(x.target_weight)} kg` : ""].filter(Boolean).join(" · ");
-      const last = (x.last || []).map((s) => setLine(s, x.kind, fmt)).filter(Boolean).join(", ");
+      const target = [x.sets && reps ? `${x.sets} × ${reps}` : x.sets ? `${x.sets} ×` : reps, x.target_weight != null ? `${fmt(shownWeight(x.target_weight, x.hidden_base))} kg` : ""].filter(Boolean).join(" · ");
+      const line = (s) => setLine(s, x.kind, fmt, hiddenOf(x, s));
+      const last = (x.last || []).map(line).filter(Boolean).join(", ");
       const timed = x.kind === "time" || x.kind === "cardio";
       const field = (key, label, extra = "") => `<label class="sess-field">${esc(label)}<span class="sess-num">${extra}
         <input data-sf="${key}" data-i="${i}" inputmode="decimal" value="${esc(d[key])}"></span></label>`;
@@ -399,14 +411,14 @@ export function installSession(Panel, { edit, esc }) {
         <input data-sf="reps" data-i="${i}" inputmode="decimal" value="${esc(d.reps)}">
         <button class="ib" data-act="s-rstep" data-i="${i}" data-d="1" aria-label="${esc(t("sess_reps_more"))}">+</button></span></label>`;
       if (x.sets > 0 && this._sessDoneOf(x.exercise_id).length >= x.sets && !d.warm && !S.open.has(x.exercise_id) && S.focus !== x.exercise_id) {
-        const sum = all.filter((s) => s.kind !== "warmup").map((s) => setLine(s, x.kind, fmt)).filter(Boolean).join(", ");
+        const sum = all.filter((s) => s.kind !== "warmup").map(line).filter(Boolean).join(", ");
         return `<section class="card sess-ex done" data-ex="${esc(x.exercise_id)}"><button class="sess-done" data-act="s-expand" data-i="${i}" aria-expanded="false"><b>✓</b><span>${x.superset ? `<span class="sess-ss">${esc(x.superset)}</span>` : ""}${esc(x.name)}</span><small>${esc(sum)}</small></button></section>`;
       }
       const inputs = timed ? field("secs", t(x.kind === "cardio" ? "sess_mins" : "sess_secs")) : weight + repsField;
       return `<section class="card sess-ex${S.focus === x.exercise_id ? " next" : ""}" data-ex="${esc(x.exercise_id)}"><h3>${x.superset ? `<span class="sess-ss" title="${esc(t("superset", x.superset))}">${esc(x.superset)}</span>` : ""}${esc(x.name)}${x.settings ? `<span class="sess-gear">${esc(x.settings)}</span>` : ""}</h3>
         ${S.focus === x.exercise_id ? `<p class="sess-warm">${esc(t("sess_ss_next"))}</p>` : ""}
         <p class="sess-meta">${[target ? t("sess_target", target) : "", last ? t("sess_last", last) : ""].filter(Boolean).map(esc).join(" · ")}</p>
-        ${all.length ? `<ul class="sess-sets">${all.map((s) => `<li class="${s.kind === "warmup" ? "warm" : ""}"><span class="n">${esc(s.kind === "warmup" ? t("sess_warmup") : t("sess_set_n", ++work))}</span><span class="v">${esc(setLine(s, x.kind, fmt))}</span>
+        ${all.length ? `<ul class="sess-sets">${all.map((s) => `<li class="${s.kind === "warmup" ? "warm" : ""}"><span class="n">${esc(s.kind === "warmup" ? t("sess_warmup") : t("sess_set_n", ++work))}</span><span class="v">${esc(line(s))}</span>
           <button class="ib warn" data-act="s-del-set" data-v="${esc(s.id)}" aria-label="${esc(t("sess_remove_set"))}">×</button></li>`).join("")}</ul>` : ""}
         ${d.warm ? `<p class="sess-warm">${esc(x.warmup.weight > 0 ? t("sess_warm_next_kg", fmt(x.warmup.weight)) : t("sess_warm_next", f.int(x.warmup.pct)))}</p>` : ""}
         <div class="sess-in">${inputs}<button class="btn" data-act="s-save-set" data-i="${i}"${S.busy ? " disabled" : ""}>${esc(t(d.warm ? "sess_save_warm" : "sess_save_set"))}</button>

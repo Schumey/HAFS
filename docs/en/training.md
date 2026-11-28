@@ -37,6 +37,12 @@ The same choice is under *Training → Settings → Areas*. With **Nutrition onl
 2. During the workout the warm-up sets come first. The weight is rounded to the nearest step of the equipment, without add-on weights. **Skip warm-up** drops the rest. The plans show the calculated weight in brackets.
 3. Warm-up sets do not count for records and progression. With **Settings → Count warm-up sets in statistics** they also count in volume, set count and muscle load.
 
+## Base weight of plate-loaded machines
+
+On a plate-loaded machine the **base weight** (sled or lever) is part of the weight. To see only the plates you load during the workout, turn on **Hide the base weight during the workout** at the equipment (*Plans → gym → equipment*, in the HAFS app under *Gyms and equipment*).
+
+Example: a hack squat with a 40.8 kg sled. The workout shows and takes **100 kg** (the plates), the set is stored as **140.8 kg**. History, stats, 1RM, records, weight suggestions and the Home Assistant sensors use 140.8 kg. On such a machine a fixed warm-up weight counts as plates too.
+
 ## Change a workout afterwards
 
 Open a workout under **Training**. At the bottom you can **Change date** (the sets keep their times, so past workouts can be added later) or **Delete workout**. In the HAFS app the buttons are at the top of the workout.

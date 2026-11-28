@@ -247,6 +247,8 @@ def warmup_kg(conn: sqlite3.Connection, owner: str, exercise_id: str, equipment_
     if eq:
         q = conn.execute("SELECT steps FROM equipment WHERE id=? AND owner=?", (eq, owner)).fetchone()
         steps = progression.expand_steps(q["steps"], with_extra=False) if q else None
+        if q and wu.get("weight"):   # a fixed warm-up weight on a machine that hides its base weight means the plates
+            raw += progression.hidden_base(q["steps"])
     kg = progression.snap(raw, steps) if steps else max(0.0, math.floor(raw / 2.5 + 0.5) * 2.5)   # half up, like the logger
     return {**wu, "kg": kg}
 

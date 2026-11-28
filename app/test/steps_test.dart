@@ -135,6 +135,20 @@ void main() {
       expect(encodeStepsForm('machine_plate', StepsForm()), '');
     });
 
+    test('plate-loaded: the base weight can be hidden in the workout', () {
+      final json = encodeStepsForm('machine_plate', StepsForm(base: '40,8', plates: '25 10 5 2,5 1,25', hideBase: true))!;
+      expect(jsonDecode(json), {'base': 40.8, 'plates': [25.0, 10.0, 5.0, 2.5, 1.25], 'sides': 2, 'hide_base': true});
+      expect(decodeStepsForm(json).hideBase, isTrue);
+      expect(expandSteps(json)!.first, 40.8); // the steps stay the total weights
+      expect(hiddenBase(json), 40.8);
+      expect(shownWeight(140.8, hiddenBase(json)), 100);
+      expect(shownWeight(30, 40.8), 0);
+      expect(hiddenBase(encodeStepsForm('machine_plate', StepsForm(base: '40,8', plates: '5'))), 0);
+      expect(jsonDecode(encodeStepsForm('machine_plate', StepsForm(plates: '5', hideBase: true))!).containsKey('hide_base'), isFalse);
+      expect(hiddenBase('[20, 25]'), 0);
+      expect(hiddenBase(null), 0);
+    });
+
     test('decode: empty, broken and old forms', () {
       expect(decodeStepsForm(null).input, '');
       expect(decodeStepsForm('nonsense').plates, '');

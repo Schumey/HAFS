@@ -36,6 +36,7 @@ class LiveEntry {
     this.minutes = 1,
     this.step = 2.5,
     this.steps,
+    this.hiddenBase = 0,
     this.targetWeight,
     this.targetReps,
     this.note = '',
@@ -60,6 +61,9 @@ class LiveEntry {
   int minutes;
   double step;
   final List<double>? steps;
+
+  /// Base weight of the equipment the workout does not show; [weight] includes it (it is stored with the set).
+  final double hiddenBase;
   final double? targetWeight;
   final int? targetReps;
   String note;
@@ -92,6 +96,7 @@ class LiveEntry {
         'minutes': minutes,
         'step': step,
         'steps': steps,
+        'hiddenBase': hiddenBase,
         'targetWeight': targetWeight,
         'targetReps': targetReps,
         'note': note,
@@ -117,6 +122,7 @@ class LiveEntry {
         minutes: j['minutes'] as int? ?? 1,
         step: (j['step'] as num?)?.toDouble() ?? 2.5,
         steps: (j['steps'] as List?)?.map((e) => (e as num).toDouble()).toList(),
+        hiddenBase: (j['hiddenBase'] as num?)?.toDouble() ?? 0,
         targetWeight: (j['targetWeight'] as num?)?.toDouble(),
         targetReps: j['targetReps'] as int?,
         note: j['note'] as String? ?? '',
@@ -208,7 +214,8 @@ EntryPreset entryPreset(Repo repo, String workoutId, ExerciseInfo e, String? equ
   final plan = repo.planned(workoutId).where((p) => p.exercise.id == e.id).firstOrNull;
   if (plan != null && plan.warmupDue && (plan.warmupWeight > 0 || d.weight > 0)) {
     warmup = true;
-    weight = warmupWeight(d.weight, plan.warmupPct, d.warmSteps ?? d.steps, d.step, fixed: plan.warmupWeight);
+    // a fixed warm-up weight on a machine that hides its base weight means the plates (what the workout shows)
+    weight = warmupWeight(d.weight, plan.warmupPct, d.warmSteps ?? d.steps, d.step, fixed: plan.warmupWeight > 0 ? plan.warmupWeight + d.hiddenBase : 0);
     reps = plan.warmupReps;
   }
   return EntryPreset(d, weight, reps, warmup);
@@ -266,6 +273,7 @@ Future<LiveEntry> liveEntryFor(Repo repo, RestTimer rest, String workoutId, Exer
     reps: p.reps,
     step: p.defaults.step,
     steps: p.defaults.steps,
+    hiddenBase: p.defaults.hiddenBase,
     targetWeight: p.defaults.target?.weight,
     targetReps: p.defaults.target?.reps,
     attachment: repo.isCableExercise(e.id) ? repo.lastAttachment(e.id) : '',
@@ -385,4 +393,4 @@ class LiveController {
 }
 
 /// Texts of the notification lines for [entry] (without translations of the labels).
-String liveWeightText(LiveEntry e, String Function(num) kg) => e.timed ? '${e.minutes} min' : '${kg(e.weight)} kg';
+String liveWeightText(LiveEntry e, String Function(num) kg) => e.timed ? '${e.minutes} min' : '${kg(shownWeight(e.weight, e.hiddenBase))} kg';

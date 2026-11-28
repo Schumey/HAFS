@@ -53,6 +53,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   String? _equipmentId;
   List<double>? _steps;
 
+  /// Base weight of the chosen equipment the workout does not show: [_weight] includes it, the panel shows it without.
+  double get _hidden => _defaults?.hiddenBase ?? 0;
+
   @override
   void initState() {
     super.initState();
@@ -129,6 +132,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       minutes: _minutes,
       step: _step,
       steps: _steps,
+      hiddenBase: _hidden,
       targetWeight: _defaults?.target?.weight,
       targetReps: _defaults?.target?.reps,
       note: _note,
@@ -395,10 +399,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return q?.settings.trim() ?? '';
   }
 
+  /// A set as the workout shows it (without the base weight its equipment hides).
+  String _setText(SetRow s) => setLine(s, hidden: repo.hiddenBaseOf(s.equipmentId));
+
   Widget _exerciseCard(ThemeData theme, ExerciseInfo e, List<SetRow> sets, {PlannedExercise? plan}) {
     // everything planned is done (warm-up too): one line, a tap opens it again
     if (plan != null && plan.targetSets > 0 && plan.finished && !plan.warmupDue && !_expanded.contains(e.id) && e.id != _exercise?.id) {
-      final work = sets.where((s) => s.kind != 'warmup').map(setLine).where((t) => t.isNotEmpty).join(', ');
+      final work = sets.where((s) => s.kind != 'warmup').map(_setText).where((t) => t.isNotEmpty).join(', ');
       return Card(
         margin: const EdgeInsets.only(top: 8),
         child: ListTile(
@@ -459,7 +466,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             if (sets.isNotEmpty) const SizedBox(height: 6),
             for (final s in sets)
               Row(children: [
-                Expanded(child: Text('${tr('set_n', [s.setNo ?? ''])}: ${setLine(s)}')),
+                Expanded(child: Text('${tr('set_n', [s.setNo ?? ''])}: ${_setText(s)}')),
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: tr('delete_set'),
@@ -551,7 +558,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// Asks for the next weight of the exercise and sets it on the server (needs a connection).
   Future<void> _editNextWeight(ExerciseInfo e) async {
     final start = _defaults?.target?.weight ?? _weight;
-    final controller = TextEditingController(text: L10n.kg(start));
+    final hidden = _hidden;
+    final controller = TextEditingController(text: L10n.kg(shownWeight(start, hidden)));
     final value = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -574,7 +582,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (value == null || value < 0 || value > 1000 || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await widget.app.setNextWeight(e.id, value);
+      await widget.app.setNextWeight(e.id, value + hidden);
       if (mounted && _exercise?.id == e.id) _applyEquipment(e, _equipmentId);
     } catch (err) {
       messenger.showSnackBar(SnackBar(content: Text(tr('next_weight_failed', [err is HaException ? err.message : '$err']))));
@@ -634,14 +642,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 key: const Key('next-weight'),
                 onTap: timed ? null : () => _editNextWeight(e),
                 child: Text.rich(TextSpan(style: theme.textTheme.bodySmall, children: [
-                  TextSpan(text: '${tr('target')}: ${target!.weight == null ? '' : '${L10n.kg(target.weight!)} kg × '}${target.reps ?? ''}  –  $hint'),
+                  TextSpan(text: '${tr('target')}: ${target!.weight == null ? '' : '${L10n.kg(shownWeight(target.weight!, _hidden))} kg × '}${target.reps ?? ''}  –  $hint'),
                   if (!timed) const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.edit_outlined, size: 14))),
                 ])),
               ),
             ],
             if (d.lastTime.isNotEmpty) ...[
               const SizedBox(height: 2),
-              Text('${tr('last_time')}: ${d.lastTime.map((s) => setLine(s)).join(' · ')}',
+              Text('${tr('last_time')}: ${d.lastTime.map(_setText).join(' · ')}',
                   style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
             ],
             const SizedBox(height: 12),
@@ -656,10 +664,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             else ...[
               Stepper2(
                 label: tr('weight_kg'),
-                value: L10n.kg(_weight),
+                value: L10n.kg(shownWeight(_weight, _hidden)),
                 onMinus: () => _upd(() => _weight = stepDown(_weight, _steps, _step)),
                 onPlus: () => _upd(() => _weight = stepUp(_weight, _steps, _step) ?? _weight),
-                onTap: () => _edit(tr('weight_kg'), L10n.kg(_weight), (v) => _upd(() => _weight = v.clamp(0, 1000).toDouble())),
+                // with a hidden base weight the input is the plates only; the set is stored with the base
+                onTap: () => _edit(tr('weight_kg'), L10n.kg(shownWeight(_weight, _hidden)), (v) => _upd(() => _weight = (v.clamp(0, 1000) + _hidden).toDouble())),
                 trailing: _steps != null
                     ? null
                     : ActionChip(

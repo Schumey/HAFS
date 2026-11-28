@@ -2,6 +2,11 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.0.5
+
+### New
+- **Hide the base weight in the workout:** plate-loaded machines have the option *Hide the base weight during the workout*. The workout then shows only the plates loaded (e.g. 100 kg) and stores the set with the base (e.g. 140.8 kg with a 40.8 kg sled). History, stats, 1RM, suggestions and sensors use the total. Web and HAFS app 0.6.10.
+
 ## 2.0.4
 
 ### New

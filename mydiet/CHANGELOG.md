@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.0.5
+
+### Neu
+- **Grundgewicht im Training ausblenden:** Bei Maschinen mit Scheiben (Plate-Loaded) gibt es die Option *Grundgewicht im Training nicht anzeigen*. Dann zeigt das Workout nur die aufgelegten Scheiben (z. B. 100 kg), gespeichert wird der Satz mit Grundgewicht (z. B. 140,8 kg bei 40,8 kg Schlitten). Verlauf, Statistik, 1RM, Vorschläge und Sensoren rechnen mit dem Gesamtgewicht. Web und HAFS-App 0.6.10.
+
 ## 2.0.4
 
 ### Neu

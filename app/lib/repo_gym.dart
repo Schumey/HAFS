@@ -165,6 +165,10 @@ extension GymRepo on Repo {
     return r == null ? null : _equipment(r);
   }
 
+  /// Grundgewicht des Geräts, das das Training ausblendet (0 = alles wird angezeigt, auch ohne Gerät).
+  double hiddenBaseOf(String? equipmentId) =>
+      equipmentId == null ? 0 : hiddenBase(local.row('SELECT steps FROM equipment WHERE id = ?', [equipmentId])?['steps'] as String?);
+
   EquipmentInfo _equipment(Map<String, Object?> r) => EquipmentInfo(
         id: r['id'] as String,
         gymId: r['gym_id'] as String,

@@ -132,6 +132,21 @@ def extra_weights(extra: Any) -> list[float]:
     return sorted(out)
 
 
+def hidden_base(spec: Any) -> float:
+    """Base weight (sled or lever) of a plate-loaded machine that the workout does not show (`"hide_base": true`): the
+    workout shows and takes only the plates, the set is stored with the base (stats, 1RM and suggestions see the total).
+    0 for everything else."""
+    if isinstance(spec, str):
+        try:
+            spec = json.loads(spec) if spec.strip() else None
+        except ValueError:
+            return 0.0
+    if not isinstance(spec, dict) or spec.get("hide_base") is not True or not isinstance(spec.get("plates"), list):
+        return 0.0
+    base = spec.get("base")
+    return float(base) if isinstance(base, (int, float)) and base > 0 else 0.0
+
+
 def expand_steps(spec: Any, with_extra: bool = True) -> list[float] | None:
     """Equipment steps -> sorted list of weights, or None when unknown.
 

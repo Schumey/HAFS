@@ -89,6 +89,24 @@ List<double>? _expandLimited(Map spec) {
 
 double _round(double v) => (v * 10000).round() / 10000;
 
+/// The base weight (sled or lever) of a plate-loaded machine that is hidden during the workout (`hide_base`): the
+/// workout shows and takes only the plates, the set is stored with the base included (stats, 1RM, suggestions). 0 otherwise.
+double hiddenBase(String? json) {
+  if (json == null || json.trim().isEmpty) return 0;
+  Object? spec;
+  try {
+    spec = jsonDecode(json);
+  } catch (_) {
+    return 0;
+  }
+  if (spec is! Map || spec['hide_base'] != true || spec['plates'] is! List) return 0;
+  final base = (spec['base'] as num?)?.toDouble() ?? 0;
+  return base > 0 ? base : 0;
+}
+
+/// The weight as the workout shows it: [weight] without the hidden base [hidden] (never below 0).
+double shownWeight(double weight, double hidden) => hidden <= 0 ? weight : _round((weight - hidden).clamp(0, double.infinity).toDouble());
+
 /// Stationen (Rack, Bank) sind nur der Ort der Übung; die Gewichtsstufen kommen von dem Gerät, das die Gewichte hält
 /// (Langhantel, Kurzhanteln, Maschine). Eine Übung kann beides verknüpfen, z. B. Bankdrücken = Bank + Langhantel.
 const stationTypes = {'rack', 'bench'};
@@ -172,9 +190,10 @@ List<double> extraWeights(Object? extra) {
 }
 
 /// The input of the equipment form, one piece per field. Stack machines use [input] (range or list) and [extra]
-/// (add-on weights, separated by spaces); plate-loaded machines use [base], [plates], [sides] and [max]; everything else only [input].
+/// (add-on weights, separated by spaces); plate-loaded machines use [base], [plates], [sides], [max] and [hideBase] (the base
+/// weight is not shown during the workout, only counted in the stats); everything else only [input].
 class StepsForm {
-  StepsForm({this.input = '', this.extra = '', this.base = '', this.plates = '', this.sides = 2, this.max = ''});
+  StepsForm({this.input = '', this.extra = '', this.base = '', this.plates = '', this.sides = 2, this.max = '', this.hideBase = false});
 
   final String input;
   final String extra;
@@ -182,6 +201,7 @@ class StepsForm {
   final String plates;
   final int sides;
   final String max;
+  final bool hideBase;
 }
 
 /// Is [type] entered with the plate fields?
@@ -222,6 +242,7 @@ StepsForm decodeStepsForm(String? json) {
           : plates is List ? [for (final p in plates) if (p is num) _num(p)].join(' ') : '',
       sides: spec['sides'] == 1 ? 1 : 2,
       max: spec['max'] is num ? _num(spec['max'] as num) : '',
+      hideBase: spec['hide_base'] == true,
     );
   }
   final extra = extraWeights(spec['extra']).map(_num).join(' ');
@@ -249,7 +270,7 @@ String? encodeStepsForm(String type, StepsForm f) {
     final max = f.max.trim().isEmpty ? null : _number(f.max);
     if (base == null || base < 0) return null;
     if (f.max.trim().isNotEmpty && (max == null || max < base)) return null;
-    final spec = {'base': base, 'plates': plates.cast<double>(), 'sides': f.sides == 1 ? 1 : 2, 'max': ?max};
+    final spec = {'base': base, 'plates': plates.cast<double>(), 'sides': f.sides == 1 ? 1 : 2, 'max': ?max, if (f.hideBase && base > 0) 'hide_base': true};
     return expandSteps(jsonEncode(spec)) == null ? null : jsonEncode(spec);
   }
   final parsed = parseStepsInput(f.input);
