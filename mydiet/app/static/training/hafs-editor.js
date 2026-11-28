@@ -314,7 +314,9 @@ export function installEditor(Panel, { edit, esc }) {
     if (q.type === "machine_plate") {
       return settings + field("base", t("plate_base"), "0", false, "decimal") + field("max", t("plate_max"), "", false, "decimal")
         + field("plates", t("plates"), t("plates_hint"), true)
-        + `<label class="check wide"><input type="checkbox" data-f="both" ${at}${q.both ? " checked" : ""}> ${esc(t("plate_both"))}</label>`;
+        + `<label class="check wide"><input type="checkbox" data-f="both" ${at}${q.both ? " checked" : ""}> ${esc(t("plate_both"))}</label>`
+        + `<label class="check wide"><input type="checkbox" data-f="hideBase" ${at}${q.hideBase ? " checked" : ""}> ${esc(t("plate_hide_base"))}</label>`
+        + `<small class="wide muted">${esc(t("plate_hide_base_hint"))}</small>`;
     }
     if (q.type === "machine_stack") {
       return settings + field("steps", t("stack_steps"), t("stack_steps_hint"), true) + field("extra", t("stack_extra"), "1,1 2,3 3,4", true)

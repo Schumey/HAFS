@@ -37,6 +37,12 @@ Dieselbe Auswahl steht auch unter *Training → Einstellungen → Bereiche*. Mit
 2. Beim Workout kommen die Aufwärmsätze zuerst. Das Gewicht wird auf die nächstliegende Stufe des Geräts gerundet, ohne Zusatzgewichte. Mit **Aufwärmen überspringen** fällt der Rest weg. Die Pläne zeigen das errechnete Gewicht in Klammern.
 3. Aufwärmsätze zählen nicht bei Rekorden und Progression. Unter **Einstellungen → Aufwärmsätze in Statistiken mitzählen** zählen sie zusätzlich bei Volumen, Satzzahl und Muskelbelastung mit.
 
+## Grundgewicht von Scheiben-Maschinen
+
+Bei einer Maschine mit Scheiben (Plate-Loaded) zählt das **Grundgewicht** (Schlitten oder Hebel) zum Gewicht. Wer im Training lieber nur die aufgelegten Scheiben sehen will, schaltet beim Gerät **Grundgewicht im Training nicht anzeigen** ein (*Pläne → Studio → Gerät*, in der HAFS-App unter *Studios und Geräte*).
+
+Beispiel Hackenschmidt mit 40,8 kg Grundgewicht: Im Workout stehen und tippst Du **100 kg** (die Scheiben), gespeichert wird der Satz mit **140,8 kg**. Verlauf, Statistik, 1RM, Rekorde, Gewichtsvorschläge und die Sensoren in Home Assistant rechnen mit 140,8 kg. Ein festes Aufwärmgewicht zählt an so einem Gerät ebenfalls als Scheiben.
+
 ## Workout nachträglich ändern
 
 Öffne unter **Training** ein Workout. Unten kannst du das **Datum ändern** (die Sätze behalten ihre Uhrzeit, so lassen sich vergangene Workouts nachtragen) oder das Workout **löschen**. In der HAFS-App stehen dafür die Knöpfe oben im Workout.

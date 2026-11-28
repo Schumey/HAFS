@@ -357,3 +357,13 @@ def test_expand_steps_limited_barbell_stock():
     assert p.expand_steps({"base": 20, "plates": [0], "limited": True}) is None
     # without the flag the list stays the unlimited machine form
     assert p.expand_steps({"base": 20, "plates": [25, 5], "max": 40}) == [20, 30, 40]
+
+
+def test_hidden_base_only_for_plate_machines_that_hide_it():
+    assert p.hidden_base('{"base": 40.8, "plates": [5], "hide_base": true}') == 40.8
+    assert p.hidden_base({"base": 40.8, "plates": [5]}) == 0
+    assert p.hidden_base({"base": 0, "plates": [5], "hide_base": True}) == 0
+    assert p.hidden_base('{"min": 5, "max": 50, "step": 5, "hide_base": true}') == 0
+    assert p.hidden_base("") == 0 and p.hidden_base(None) == 0 and p.hidden_base("{") == 0
+    # the steps stay the total weights
+    assert p.expand_steps({"base": 40.8, "plates": [2.5], "hide_base": True, "max": 50.8}) == [40.8, 45.8, 50.8]

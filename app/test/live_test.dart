@@ -64,6 +64,23 @@ void main() {
     expect((await live.current())!.rev, greaterThan(before));
   });
 
+  test('a machine that hides its base weight: the entry shows the plates, the set keeps the total', () async {
+    final g = repo.addGym('A');
+    final m = repo.saveEquipment(gymId: g, name: 'Hackenschmidt', type: 'machine_plate',
+        steps: '{"base": 40.8, "plates": [25, 10, 5, 2.5, 1.25], "sides": 2, "hide_base": true}', baseWeight: 40.8);
+    repo.setExercisesOf(m, {'e1'});
+    final w = repo.startWorkout(gymId: g);
+    final e = await liveEntryFor(repo, rest, w, repo.exercise('e1')!);
+    expect((e.weight, e.hiddenBase), (40.8, 40.8));
+    e.weight = 140.8;
+    expect(liveWeightText(e, L10n.kg), '100 kg');
+    expect(LiveEntry.fromJson(e.toJson()).hiddenBase, 40.8);
+    e.save(repo);
+    final s = repo.workoutDetail(w).single.sets.single;
+    expect((s.weight, s.equipmentId), (140.8, m));
+    expect(repo.hiddenBaseOf(m), 40.8);
+  });
+
   test('weight and reps buttons change the entry in the steps of the equipment and update the notification', () async {
     final g = repo.addGym('A');
     final m = repo.saveEquipment(gymId: g, name: 'Maschine', type: 'machine', steps: '[20,25,30,40]');

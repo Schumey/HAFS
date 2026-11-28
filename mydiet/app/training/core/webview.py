@@ -271,21 +271,24 @@ def _exercise_info(conn, owner: str, exercise_id: str, skip_workout: str | None 
         eq_id = link["id"] if link else None
     steps = warm_steps = None
     settings = ""
+    hidden = 0.0
     if eq_id:
         q = conn.execute("SELECT steps, settings FROM equipment WHERE id=? AND owner=?", (eq_id, owner)).fetchone()
         settings = (q["settings"] or "").strip() if q else ""
         steps = progression.expand_steps(q["steps"]) if q else None
         # warm-up weights go by the stack only (the add-on weights are too fine for a warm-up)
         warm_steps = progression.expand_steps(q["steps"], with_extra=False) if q else None
+        # plate machine with "hide_base": the logger shows the plates only and adds the base when it saves a set
+        hidden = progression.hidden_base(q["steps"]) if q else 0.0
     t = conn.execute("SELECT weight, reps FROM target WHERE owner=? AND exercise_id=? AND deleted=0 "
                      "ORDER BY updated_at DESC LIMIT 1", (owner, exercise_id)).fetchone()
     last = conn.execute(
         "SELECT w.id FROM workout w JOIN workout_set s ON s.workout_id=w.id AND s.exercise_id=? AND s.deleted=0 AND s.kind!='warmup' "
         "WHERE w.owner=? AND w.deleted=0 AND w.id!=? ORDER BY w.started_at DESC LIMIT 1", (exercise_id, owner, skip_workout or "")).fetchone()
-    last_sets = [dict(weight=r["weight"], reps=r["reps"], duration_s=r["duration_s"]) for r in conn.execute(
-        "SELECT weight, reps, duration_s FROM workout_set WHERE workout_id=? AND exercise_id=? AND deleted=0 AND kind!='warmup' "
+    last_sets = [dict(weight=r["weight"], reps=r["reps"], duration_s=r["duration_s"], equipment_id=r["equipment_id"]) for r in conn.execute(
+        "SELECT weight, reps, duration_s, equipment_id FROM workout_set WHERE workout_id=? AND exercise_id=? AND deleted=0 AND kind!='warmup' "
         "ORDER BY done_at, set_no", (last["id"], exercise_id))] if last else []
-    return {"exercise_id": ex["id"], "name": ex["name"], "kind": ex["kind"], "equipment_id": eq_id, "settings": settings, "steps": steps, "warm_steps": warm_steps,
+    return {"exercise_id": ex["id"], "name": ex["name"], "kind": ex["kind"], "equipment_id": eq_id, "settings": settings, "steps": steps, "warm_steps": warm_steps, "hidden_base": hidden,
             "sets": rx["target_sets"] if rx is not None else None, "reps_min": rx["reps_min"] if rx is not None else None,
             "reps_max": rx["reps_max"] if rx is not None else None, "rest_s": rx["rest_s"] if rx is not None else None,
             "warmup": st.warmup_of(rx) if rx is not None else None,
@@ -321,7 +324,7 @@ def session(conn, owner, now, tz, params) -> dict:
                        "ORDER BY started_at DESC LIMIT 1", (owner,)).fetchone()
     started = _naive_local(row["started_at"], tz) if row else None
     if row and started and timedelta(0) <= local - started < timedelta(hours=24):
-        sets = [{"id": s["id"], "exercise_id": s["exercise_id"], "set_no": s["set_no"], "weight": s["weight"], "reps": s["reps"],
+        sets = [{"id": s["id"], "exercise_id": s["exercise_id"], "equipment_id": s["equipment_id"], "set_no": s["set_no"], "weight": s["weight"], "reps": s["reps"],
                  "duration_s": s["duration_s"], "kind": s["kind"], "done_at": s["done_at"]} for s in conn.execute(
                      "SELECT * FROM workout_set WHERE workout_id=? AND owner=? AND deleted=0 ORDER BY done_at, set_no", (row["id"], owner))]
         active = {"id": row["id"], "routine_id": row["routine_id"], "routine": row["routine_name"], "started_at": row["started_at"],

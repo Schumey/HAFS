@@ -194,6 +194,7 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
   final _settings = TextEditingController();
   String _type = 'machine';
   bool _outOfOrder = false;
+  bool _hideBase = false; // plate machine: show only the plates in the workout, the base counts in the stats
   String _photo = '';
   bool _photoChanged = false;
   Set<String> _exercises = {};
@@ -218,6 +219,7 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
         _plates.text = f.plates;
         _max.text = f.max;
         _sides = f.sides;
+        _hideBase = f.hideBase;
       }
       _photo = repo.equipmentPhoto(id);
       _exercises = repo.exercisesOf(id);
@@ -294,7 +296,7 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
 
   void _save() {
     final steps = encodeStepsForm(
-        _type, StepsForm(input: _steps.text, extra: _extra.text, base: _base.text, plates: _plates.text, sides: _sides, max: _max.text));
+        _type, StepsForm(input: _steps.text, extra: _extra.text, base: _base.text, plates: _plates.text, sides: _sides, max: _max.text, hideBase: _hideBase));
     if (_name.text.trim().isEmpty) return;
     if (steps == null) {
       setState(() => _error = tr('equipment_steps_invalid'));
@@ -334,7 +336,15 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
           ),
           onChanged: (_) => setState(() => _error = null),
         ),
-        const SizedBox(height: 16),
+        SwitchListTile(
+          key: const Key('hide-base'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('equipment_hide_base')),
+          subtitle: Text(tr('equipment_hide_base_help')),
+          value: _hideBase,
+          onChanged: (v) => setState(() => _hideBase = v),
+        ),
+        const SizedBox(height: 8),
         TextField(
           controller: _plates,
           decoration: InputDecoration(

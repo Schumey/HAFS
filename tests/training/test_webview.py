@@ -209,7 +209,7 @@ def test_session_offers_routines_plan_and_running_workout(conn):
     bench = plan["exercises"][0]
     assert (plan["routine"], bench["sets"], bench["reps_min"], bench["steps"]) == ("Push", 3, 6, [20, 22.5])
     assert bench["warmup"] == {"sets": 2, "reps": 5, "pct": 50, "weight": None} and bench["rest_s"] == 120 and bench["superset"] == "A" and run(conn, "session")["rest_default"] == 90
-    assert bench["last"] == [{"weight": 60, "reps": 8, "duration_s": None}, {"weight": 60, "reps": 7, "duration_s": None}]
+    assert bench["last"] == [{"weight": 60, "reps": 8, "duration_s": None, "equipment_id": None}, {"weight": 60, "reps": 7, "duration_s": None, "equipment_id": None}]
     # a running workout (started two hours ago) is found again, with the exercise that was added to it
     sync.push(conn, OWNER, {"workout": [{"id": "now", "started_at": "2026-11-11T10:00:00", "routine_id": "r1", "routine_name": "Push", "updated_at": T}],
                             "workout_set": [{"id": "s1", "workout_id": "now", "exercise_id": "row", "set_no": 1, "weight": 50, "reps": 10,
@@ -247,3 +247,16 @@ def test_count_warmups_preference_counts_them_in_volume_sets_and_muscles_but_not
     assert w["sets"] == 2 and w["volume_kg"] == 40 * 10 + 60 * 8
     assert run(conn, "muscles", weeks=4)["muscles"]["chest"][-1] == 2
     assert run(conn, "exercise", id="bench")["records"]["weight"] == 60          # records never count warm-ups
+
+
+def test_session_plan_has_the_hidden_base_weight_of_a_plate_machine(conn):
+    hack = '{"base": 40.8, "plates": [25, 10, 5, 2.5, 1.25], "sides": 2, "hide_base": true}'
+    sync.push(conn, OWNER, {"equipment": [{"id": "q3", "gym_id": "g1", "name": "Hackenschmidt", "type": "machine_plate", "steps": hack, "updated_at": T}],
+                            "routine": [{"id": "r1", "name": "Beine", "position": 0, "updated_at": T}],
+                            "routine_exercise": [{"id": "x1", "routine_id": "r1", "exercise_id": "row", "position": 0, "equipment_id": "q3",
+                                                  "warmup_sets": 1, "warmup_reps": 8, "warmup_weight": 20, "updated_at": T}],
+                            "exercise_equipment": [{"id": "l1", "exercise_id": "row", "equipment_id": "q3", "updated_at": T}]})
+    row = run(conn, "session", routine_id="r1")["plan"]["exercises"][0]
+    assert row["hidden_base"] == 40.8 and row["steps"][0] == 40.8           # the steps (and the stored sets) include the base
+    assert run(conn, "plan")["loose"][0]["exercises"][0]["warmup"]["kg"] == 60.8   # a fixed warm-up weight means the plates
+    assert run(conn, "session", routine_id="r1", exercise_id="bench")["picked"]["hidden_base"] == 0

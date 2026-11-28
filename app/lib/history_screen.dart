@@ -7,6 +7,7 @@ import 'attachments.dart';
 import 'l10n.dart';
 import 'repo.dart';
 import 'repo_edit.dart';
+import 'steps.dart';
 
 String workoutSummaryLine(WorkoutSummary s) {
   final parts = <String>[
@@ -18,8 +19,9 @@ String workoutSummaryLine(WorkoutSummary s) {
   return parts.join(' · ');
 }
 
-String setLine(SetRow s, {String? durationFor}) {
-  final w = (s.weight ?? 0) > 0 ? '${L10n.kg(s.weight!)} kg × ' : '';
+/// One set as text. [hidden] = base weight the workout does not show (plate machine with `hide_base`): it is taken off.
+String setLine(SetRow s, {String? durationFor, double hidden = 0}) {
+  final w = (s.weight ?? 0) > 0 ? '${L10n.kg(shownWeight(s.weight!, hidden))} kg × ' : '';
   final body = s.reps != null
       ? '$w${s.reps}'
       : (s.durationSeconds != null ? tr('duration_min', [(s.durationSeconds! / 60).toStringAsFixed(s.durationSeconds! % 60 == 0 ? 0 : 1)]) : '');

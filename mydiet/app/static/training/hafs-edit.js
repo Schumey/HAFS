@@ -75,7 +75,7 @@ export const formatStock = (plates, fmt = (n) => String(n)) => {
   for (const p of plates) counts.set(p, (counts.get(p) || 0) + 1);
   return [...counts.keys()].sort((a, b) => b - a).map((p) => (counts.get(p) > 1 ? `${fmt(p)}x${counts.get(p)}` : fmt(p))).join(" ");
 };
-const emptyMachine = () => ({ steps: "", base: "", plates: "", max: "", both: true, extra: "" });
+const emptyMachine = () => ({ steps: "", base: "", plates: "", max: "", both: true, hideBase: false, extra: "" });
 
 // The fields of an equipment record as the editor shows them (the stored `steps` JSON is the single source).
 export const decodeSteps = (json, fmt = (n) => String(n)) => {
@@ -88,6 +88,7 @@ export const decodeSteps = (json, fmt = (n) => String(n)) => {
       out.plates = spec.limited ? formatStock(spec.plates, fmt) : spec.plates.map(fmt).join(" ");
       out.max = spec.max ? fmt(spec.max) : "";
       out.both = spec.sides !== 1;
+      out.hideBase = spec.hide_base === true;
     }
     const extras = (Array.isArray(spec.extra) ? spec.extra : [spec.extra]).filter((e) => typeof e === "number" && e > 0);
     if (extras.length) out.extra = extras.map(fmt).join(" ");
@@ -111,6 +112,8 @@ export const buildSteps = (q) => {
         || (max != null && (!Number.isFinite(max) || max <= base))) return { error: "err_plates" };
     const spec = { base, plates, sides: q.both === false ? 1 : 2 };
     if (max != null) spec.max = max;
+    // the workout shows only the plates; the set is stored with the base (stats, 1RM, suggestions)
+    if (q.hideBase === true && base > 0) spec.hide_base = true;
     return { steps: JSON.stringify(spec), base };
   }
   const steps = parseSteps(q.steps);

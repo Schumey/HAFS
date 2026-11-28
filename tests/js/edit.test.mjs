@@ -149,6 +149,17 @@ test("plate-loaded machine: base weight, plates, both sides", () => {
   assert.equal(JSON.parse(e.buildSteps({ ...q, both: false, max: "" }).steps).sides, 1);
 });
 
+test("plate-loaded machine can hide its base weight in the workout", () => {
+  const q = { ...e.newEquipment(), type: "machine_plate", name: "Hackenschmidt", base: "40,8", plates: "25 10 5 2,5 1,25" };
+  assert.equal(JSON.parse(e.buildSteps(q).steps).hide_base, undefined);
+  const built = e.buildSteps({ ...q, hideBase: true });
+  assert.deepEqual(JSON.parse(built.steps), { base: 40.8, plates: [25, 10, 5, 2.5, 1.25], sides: 2, hide_base: true });
+  assert.equal(built.base, 40.8);
+  assert.equal(e.decodeSteps(built.steps).hideBase, true);
+  assert.equal(e.decodeSteps(e.buildSteps(q).steps).hideBase, false);
+  assert.equal(JSON.parse(e.buildSteps({ ...q, base: "", hideBase: true }).steps).hide_base, undefined);   // nothing to hide
+});
+
 test("gym records keep the machine type and set base_weight for plate machines", () => {
   const d = data();
   const draft = e.gymDraft(d, "g1");

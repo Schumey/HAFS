@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { localStamp, stepWeight, setLine, startDraft, warmupWeight, warmupFor, warmupDue, moveToDay, restSeconds, clock, supersetNext } from "../../mydiet/app/static/training/hafs-session.js";
+import { localStamp, stepWeight, setLine, shownWeight, hiddenOf, startDraft, warmupWeight, warmupFor, warmupDue, moveToDay, restSeconds, clock, supersetNext } from "../../mydiet/app/static/training/hafs-session.js";
 
 test("local stamp has no offset", () => {
   assert.equal(localStamp(new Date(2026, 10, 19, 7, 5, 9)), "2026-11-19T07:05:09");
@@ -88,4 +88,20 @@ test("warm-up: a fixed weight goes to the nearest stack position and needs no wo
 test("a workout moves to another day and keeps its times", () => {
   assert.equal(moveToDay("2026-11-09T10:15:00", "2026-11-02"), "2026-11-02T10:15:00");
   assert.equal(moveToDay(null, "2026-11-02"), null);
+});
+
+test("a hidden base weight is taken off for the display only", () => {
+  const fmt = (n) => String(n);
+  const info = { equipment_id: "hack", hidden_base: 40.8 };
+  assert.equal(shownWeight(140.8, 40.8), 100);
+  assert.equal(shownWeight(30, 40.8), 0);
+  assert.equal(shownWeight(60, 0), 60);
+  assert.equal(setLine({ weight: 140.8, reps: 8 }, "strength", fmt, hiddenOf(info, { equipment_id: "hack" })), "100 kg × 8");
+  assert.equal(setLine({ weight: 140.8, reps: 8 }, "strength", fmt, hiddenOf(info, {})), "100 kg × 8");          // no equipment: the logger's
+  assert.equal(setLine({ weight: 140.8, reps: 8 }, "strength", fmt, hiddenOf(info, { equipment_id: "other" })), "140.8 kg × 8");
+  assert.equal(hiddenOf({ equipment_id: "q", hidden_base: 0 }, {}), 0);
+  // a fixed warm-up weight is the plates on such a machine; the steps are the total weights
+  const steps = [40.8, 50.8, 60.8, 70.8];
+  assert.equal(warmupFor({ ...info, steps, target_weight: 140.8, warmup: { pct: null, weight: 20 } }), 60.8);
+  assert.equal(warmupFor({ equipment_id: "q", steps, target_weight: 140.8, warmup: { pct: null, weight: 50 } }), 50.8);
 });
