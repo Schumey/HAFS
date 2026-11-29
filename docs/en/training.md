@@ -17,7 +17,7 @@ The same choice is under *Training → Settings → Areas*. With **Nutrition onl
 ## Change between nutrition and training
 
 - Tap **Training** (dumbbell) or **Nutrition** (apple) at the top. The page does not reload.
-- Each area has its own tabs. Training: **Today**, **Training**, **Exercises**, **Plans**, **Settings**.
+- Each area has its own tabs. Training: **Today**, **Training**, **Statistics**, **Exercises**, **Plans**, **Settings**.
 - HAFS remembers the area and tab you used last on this device.
 - While a workout is running, training opens at start.
 
@@ -26,10 +26,20 @@ The same choice is under *Training → Settings → Areas*. With **Nutrition onl
 | Tab | Content |
 |---|---|
 | **Today** | **Start workout** (a training day or a free workout, log sets with weight and reps, finish), next training day with the suggested weights, figures of the week, sets per muscle group, review, recent workouts |
-| **Training** | All workouts by month with sets and weights; next to it sets per muscle group over several weeks |
+| **Training** | All workouts by month with sets and weights |
+| **Statistics** | Progress per training day (total volume and strength factor, see below), sets per muscle group over several weeks, workouts per week |
 | **Exercises** | All exercises with search and filters; per exercise its history (estimated 1RM, weight, volume), records, suggestion, equipment |
 | **Plans** | Create and edit training plans and training days, gyms with their equipment and weight steps |
 | **Settings** | What **Today** shows, rest between sets, nutrition phase, rules for progression, import, export, take over |
+
+## Progress per training day
+
+Under **Statistics** pick a training day (e.g. "Push") and a period (3 months, 12 months, all). Two charts show every workout of that day:
+
+- **Total volume:** weight × reps of all working sets (without warm-ups).
+- **Strength factor:** for every exercise the heaviest set counts, compared with the same exercise in the first workout of the period (= 100 %). The values are averaged over all sets, so an exercise with 4 sets weighs twice as much as one with 2. 110 % means on average 10 % more weight than at the start. Exercises without weight (e.g. pull-ups) count with their reps; a newly added exercise starts at its first workout.
+
+Workouts without a training day (free workouts) are left out; imported workouts count under their name. The [HAFS app](android.md) has the same chart under **Statistics**.
 
 ## Warm-up sets
 

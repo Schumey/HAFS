@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.0.6
+
+### Neu
+- **Statistik im Training:** eigener Reiter **Statistik** (Training → Statistik) mit dem neuen **Verlauf je Trainingstag**: je Workout eines Trainingstags das Gesamtvolumen und der Kraftfaktor (schwerster Satz jeder Übung gegenüber dem ersten Workout des Zeitraums, gemittelt über alle Sätze). Dazu Sätze je Muskelgruppe und Workouts pro Woche, die bisher unter *Training → Muskelgruppen* standen; *Training* zeigt jetzt nur noch die Workouts.
+- **HAFS-App 0.6.11:** Dasselbe Verlaufsdiagramm unter *Statistik*.
+
+### Geändert
+- **HAFS-App 0.6.11:** Die Statistik springt nicht mehr nach oben zum Rückblick: Der Rückblick erscheint sofort mit dem letzten Stand, und die Scrollposition bleibt beim Wechsel der Reiter erhalten. Übungen, die seit 90 Tagen nicht mehr trainiert wurden, stehen eingeklappt unter *Ältere Übungen anzeigen*.
+
 ## 2.0.5
 
 ### Neu

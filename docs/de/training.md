@@ -17,7 +17,7 @@ Dieselbe Auswahl steht auch unter *Training → Einstellungen → Bereiche*. Mit
 ## Zwischen Ernährung und Training wechseln
 
 - Tippe in der Reiterleiste auf **Training** (Hantel) oder **Ernährung** (Apfel). Die Seite lädt dabei nicht neu.
-- Jeder Bereich hat eigene Reiter. Training: **Heute**, **Training**, **Übungen**, **Pläne**, **Einstellungen**.
+- Jeder Bereich hat eigene Reiter. Training: **Heute**, **Training**, **Statistik**, **Übungen**, **Pläne**, **Einstellungen**.
 - HAFS merkt sich auf diesem Gerät den zuletzt benutzten Bereich und Reiter.
 - Läuft gerade ein Workout, öffnet sich beim Start Training.
 
@@ -26,10 +26,20 @@ Dieselbe Auswahl steht auch unter *Training → Einstellungen → Bereiche*. Mit
 | Reiter | Inhalt |
 |---|---|
 | **Heute** | **Workout starten** (Trainingstag oder freies Workout, Sätze mit Gewicht und Wiederholungen eintragen, beenden), nächster Trainingstag mit den vorgeschlagenen Gewichten, Kennzahlen der Woche, Sätze je Muskelgruppe, Rückblick, letzte Workouts |
-| **Training** | Alle Workouts nach Monat, mit Sätzen und Gewichten; daneben Sätze je Muskelgruppe über mehrere Wochen |
+| **Training** | Alle Workouts nach Monat, mit Sätzen und Gewichten |
+| **Statistik** | Verlauf je Trainingstag (Gesamtvolumen und Kraftfaktor, siehe unten), Sätze je Muskelgruppe über mehrere Wochen, Workouts pro Woche |
 | **Übungen** | Alle Übungen mit Suche und Filtern; je Übung Verlauf (geschätztes 1RM, Gewicht, Volumen), Rekorde, Vorschlag, Geräte |
 | **Pläne** | Trainingspläne und Trainingstage anlegen und bearbeiten, Studios mit ihren Geräten und Gewichtsstufen |
 | **Einstellungen** | Bereiche, was **Heute** zeigt, Pause zwischen Sätzen, Ernährungsphase, Regeln für die Steigerung, Import, Export, Übernehmen |
+
+## Verlauf je Trainingstag
+
+Unter **Statistik** wählst Du einen Trainingstag (z. B. „Push“) und einen Zeitraum (3 Monate, 12 Monate, alles). Zwei Diagramme zeigen jedes Workout dieses Tages:
+
+- **Gesamtvolumen:** Gewicht × Wiederholungen aller Arbeitssätze (ohne Aufwärmsätze).
+- **Kraftfaktor:** Für jede Übung zählt der schwerste Satz, verglichen mit derselben Übung im ersten Workout des Zeitraums (= 100 %). Die Werte werden über alle Sätze gemittelt, eine Übung mit 4 Sätzen zählt also doppelt so viel wie eine mit 2. 110 % heißt: im Schnitt 10 % mehr Gewicht als zu Beginn. Übungen ohne Gewicht (z. B. Klimmzüge) zählen mit ihren Wiederholungen; kommt eine Übung neu dazu, ist ihr erstes Workout ihr Startwert.
+
+Workouts ohne Trainingstag (freie Workouts) fehlen hier; importierte Workouts zählen unter ihrem Namen. Dasselbe Diagramm hat die [HAFS-App](android.md) unter **Statistik**.
 
 ## Aufwärmsätze
 

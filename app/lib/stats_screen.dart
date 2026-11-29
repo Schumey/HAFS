@@ -24,6 +24,14 @@ class _StatsTabState extends State<StatsTab> {
   /// Weeks the muscle average covers.
   int _avgWeeks = 4;
 
+  /// Training day chart: range in months (0 = everything) and the day shown (null = the most recently trained).
+  int _trendMonths = 12;
+  String? _trendKey;
+
+  /// Exercises not done for this long fold away below the list.
+  static const _recentDays = 90;
+  bool _showOlder = false;
+
   AppState get app => widget.app;
 
   @override
@@ -42,13 +50,30 @@ class _StatsTabState extends State<StatsTab> {
       ..sort((a, b) => ((avg[b] ?? 0) + (thisWeek[b] ?? 0)).compareTo((avg[a] ?? 0) + (thisWeek[a] ?? 0)));
     final maxSets = muscles.fold<double>(1, (m, k) => [m, thisWeek[k] ?? 0, avg[k] ?? 0].reduce((a, b) => a > b ? a : b));
 
+    final cut = now.subtract(const Duration(days: _recentDays)).toIso8601String();
+    final recent = [for (final e in exercises) if ((e.lastUsed ?? '').compareTo(cut) >= 0) e];
+    final older = [for (final e in exercises) if ((e.lastUsed ?? '').compareTo(cut) < 0) e]
+      ..sort((a, b) => (b.lastUsed ?? '').compareTo(a.lastUsed ?? ''));
+
+    Widget exerciseTile(ExerciseInfo e) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(e.name),
+          subtitle: older.contains(e) && e.lastUsed != null ? Text(L10n.dayLabel(DateTime.parse(e.lastUsed!))) : null,
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ExerciseStatsScreen(app: app, exercise: e))),
+        );
+
+    // the key keeps the scroll position when the tab is left and opened again
     return ListView(
+      key: const PageStorageKey('stats-list'),
       padding: const EdgeInsets.all(16),
       children: [
         ReviewCard(app: app),
         Text(tr('stats_workouts_week'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         BarChart(bars: [for (final w in weeks) ('${w.$1.day}.${w.$1.month}.', w.$2)]),
+        const SizedBox(height: 24),
+        ..._trend(context, repo, now),
         const SizedBox(height: 24),
         Text(tr('stats_muscle_sets'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
@@ -79,16 +104,72 @@ class _StatsTabState extends State<StatsTab> {
           ),
         const SizedBox(height: 24),
         Text(tr('stats_exercises'), style: theme.textTheme.titleMedium),
-        for (final e in exercises)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(e.name),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ExerciseStatsScreen(app: app, exercise: e))),
+        for (final e in recent) exerciseTile(e),
+        if (older.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('stats-older'),
+              icon: Icon(_showOlder ? Icons.expand_less : Icons.expand_more),
+              label: Text(_showOlder ? tr('stats_older_hide') : tr('stats_older_show', [older.length])),
+              onPressed: () => setState(() => _showOlder = !_showOlder),
+            ),
           ),
+        if (_showOlder)
+          for (final e in older) exerciseTile(e),
       ],
     );
   }
+
+  /// Verlauf je Trainingstag: Gesamtvolumen und Kraftfaktor der Workouts eines Trainingstags.
+  List<Widget> _trend(BuildContext context, Repo repo, DateTime now) {
+    final theme = Theme.of(context);
+    final since = _trendMonths == 0 ? null : DateTime(now.year, now.month, now.day).subtract(Duration(days: (30.44 * _trendMonths).round()));
+    final days = routineTrend(repo.trendSets(since: since));
+    final day = days.where((d) => d.key == _trendKey).firstOrNull ?? days.firstOrNull;
+    final factors = [
+      for (final p in day?.points ?? const <TrendPoint>[])
+        if (p.factor != null) (p.day, p.factor! * 100),
+    ];
+    return [
+      Text(tr('trend_title'), style: theme.textTheme.titleMedium),
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final m in const [3, 12, 0])
+            ChoiceChip(
+              visualDensity: VisualDensity.compact,
+              label: Text(tr(m == 0 ? 'range_all' : 'range_months', [m])),
+              selected: _trendMonths == m,
+              onSelected: (_) => setState(() => _trendMonths = m),
+            ),
+        ],
+      ),
+      if (day == null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(tr('trend_none'), style: theme.textTheme.bodySmall),
+        )
+      else ...[
+        DropdownButton<String>(
+          key: const Key('trend-day'),
+          isExpanded: true,
+          value: day.key,
+          items: [for (final d in days) DropdownMenuItem(value: d.key, child: Text('${d.name} (${d.points.length})'))],
+          onChanged: (k) => setState(() => _trendKey = k),
+        ),
+        const SizedBox(height: 8),
+        Text(tr('trend_volume'), style: theme.textTheme.labelLarge),
+        day.points.length < 2 ? Text(tr('stats_empty')) : LineChart(points: [for (final p in day.points) (p.day, p.volume)], height: 150),
+        const SizedBox(height: 12),
+        Text(tr('trend_factor'), style: theme.textTheme.labelLarge),
+        factors.length < 2 ? Text(tr('stats_empty')) : LineChart(points: factors, height: 150),
+        Text(tr('trend_hint'), style: theme.textTheme.bodySmall),
+      ],
+    ];
+  }
+
 
   static String _n(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1).replaceAll('.', L10n.lang == 'de' ? ',' : '.');
 }

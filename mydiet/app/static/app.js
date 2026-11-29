@@ -7381,8 +7381,8 @@ function show(tab, focus = true) {
 // gets a switch between the two areas, left of the settings tab; each area has its own tabs. Training is the
 // HAFS panel (static/training/hafs-panel.js, a web component in its own shadow DOM) without its bar: its tabs live in #tabs
 // as "t-<tab>", it talks to POST api/training/call through a small stand-in for Home Assistant's `hass` object.
-const TRAIN_TABS = ["t-today", "t-training", "t-exercises", "t-plans", "t-settings"];
-const TRAIN_LABELS = { "t-today": "Heute", "t-training": "Training", "t-exercises": "Übungen", "t-plans": "Pläne", "t-settings": "Einstellungen" };
+const TRAIN_TABS = ["t-today", "t-training", "t-stats", "t-exercises", "t-plans", "t-settings"];
+const TRAIN_LABELS = { "t-today": "Heute", "t-training": "Training", "t-stats": "Statistik", "t-exercises": "Übungen", "t-plans": "Pläne", "t-settings": "Einstellungen" };
 const isTrainTab = tab => TRAIN_TABS.includes(tab);
 function storeGet(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
 function storeSet(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } }

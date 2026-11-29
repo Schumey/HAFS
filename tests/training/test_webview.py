@@ -260,3 +260,30 @@ def test_session_plan_has_the_hidden_base_weight_of_a_plate_machine(conn):
     assert row["hidden_base"] == 40.8 and row["steps"][0] == 40.8           # the steps (and the stored sets) include the base
     assert run(conn, "plan")["loose"][0]["exercises"][0]["warmup"]["kg"] == 60.8   # a fixed warm-up weight means the plates
     assert run(conn, "session", routine_id="r1", exercise_id="bench")["picked"]["hidden_base"] == 0
+
+
+def test_routine_trend_volume_and_strength_factor_per_training_day(conn):
+    sync.push(conn, OWNER, {"routine": [{"id": "r1", "name": "Push A", "position": 0, "updated_at": T}]})
+    def day(wid, d, sets, routine_id="r1", name="Push"):
+        add(conn, wid, d, [], routine=name)
+        sync.push(conn, OWNER, {"workout": [{"id": wid, "started_at": f"{d}T10:00:00", "ended_at": f"{d}T11:00:00", "routine_id": routine_id,
+                                             "routine_name": name, "updated_at": "2026-11-10T00:00:00+00:00"}]})
+        for i, (ex, w, r, kind) in enumerate(sets, 1):
+            sync.push(conn, OWNER, {"workout_set": [{"id": f"{wid}-{i}", "workout_id": wid, "exercise_id": ex, "set_no": i, "weight": w,
+                                                      "reps": r, "kind": kind, "done_at": f"{d}T10:{i:02d}:00", "updated_at": T}]})
+    # start: bench 3 × 60, rows 1 × 50 (plus a warm-up that does not count)
+    day("w1", "2026-10-01", [("bench", 40, 10, "warmup"), ("bench", 60, 8, "work"), ("bench", 60, 8, "work"), ("bench", 60, 8, "work"), ("row", 50, 10, "work")])
+    # later: bench top 66 (+10 %) in 3 sets, rows unchanged → (3 × 1.1 + 1 × 1.0) / 4 = 1.075
+    day("w2", "2026-11-01", [("bench", 66, 8, "work"), ("bench", 63, 8, "work"), ("bench", 60, 8, "work"), ("row", 50, 10, "work")])
+    # an imported workout without routine id, grouped by its name
+    day("w3", "2026-11-05", [("row", 40, 10, "work")], routine_id=None, name="Rücken")
+    r = run(conn, "routine_trend")
+    assert [d["name"] for d in r["routines"]] == ["Rücken", "Push A"]   # most recently trained first, name from the routine
+    push = r["routines"][1]
+    assert push["id"] == "r1"
+    assert [s["volume"] for s in push["sessions"]] == [1940, 2012]
+    assert [s["factor"] for s in push["sessions"]] == [1.0, 1.075]
+    assert push["sessions"][0]["sets"] == 4
+    # the range moves the start: only the November workout, which is then its own baseline
+    r = run(conn, "routine_trend", months=1)
+    assert [s["factor"] for s in next(d for d in r["routines"] if d["id"] == "r1")["sessions"]] == [1.0]

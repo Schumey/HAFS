@@ -9,8 +9,8 @@ const edit = await import(`./hafs-edit.js${version}`);
 const { installEditor, EDITOR_CSS } = await import(`./hafs-editor.js${version}`);
 const { installSession, SESSION_CSS } = await import(`./hafs-session.js${version}`);
 
-const TABS = ["today", "training", "exercises", "plans", "settings"];
-const OLD_TABS = { history: "training", stats: "training" };
+const TABS = ["today", "training", "stats", "exercises", "plans", "settings"];
+const OLD_TABS = { history: "training" };
 const TAB_KEY = "hafs.tab";
 const WINDOWS = [4, 12, 26, 52];
 const TODAY_BLOCKS = ["next", "facts", "muscles", "review", "recent"];
@@ -32,11 +32,12 @@ class HafsPanel extends HTMLElement {
     this._catalog = null;    // muscle labels
     this._history = { list: [], more: false };
     this._detail = null;     // workout id on the history tab
-    this._trainMode = "workouts";   // training tab: workouts | muscles
     this._window = 12;
     this._exId = null;
     this._metric = "e1rm";
     this._range = "12";
+    this._trendRange = "12";  // stats tab: range of the training day chart
+    this._trendId = null;     // stats tab: training day shown (null = the most recently trained)
     this._filter = "";
     this._minTimes = 0;      // exercise list: at least this many workouts with the exercise
     this._within = 0;        // exercise list: done within this many months (0 = any time)
@@ -192,12 +193,12 @@ class HafsPanel extends HTMLElement {
       case "reload": this._cache = {}; this._history = { list: [], more: false }; this._show(); break;
       case "open-workout":
         if (this._tab !== "training") { this._tab = "training"; this.dispatchEvent(new CustomEvent("hafs-tab", { detail: "training" })); }
-        this._trainMode = "workouts"; this._detail = v; this._show(); break;
+        this._detail = v; this._show(); break;
       case "close-detail": this._detail = null; this._show(); break;
       case "workout-delete": this._workoutDelete(v).catch((err) => this._sessFail(err)); break;
       case "workout-date": this._workoutMove(v).catch((err) => this._sessFail(err)); break;
       case "more-history": this._moreHistory(); break;
-      case "train-mode": this._trainMode = v; this._detail = null; this._show(); break;
+      case "trend-range": this._trendRange = v; this._show(); break;
       case "window": this._window = Number(v); this._show(); break;
       case "open-exercise": this._exId = v; this._metric = "e1rm"; this._show(); break;
       case "close-exercise": this._exId = null; this._show(); break;
@@ -239,6 +240,7 @@ class HafsPanel extends HTMLElement {
       if (count) count.textContent = this._exerciseCount(this._cache.exercises?.exercises || []);
       return;
     }
+    if (el.id === "trend-day") { this._trendId = el.value; this._show(); return; }
     if (el.id === "restore") { this._restorePicked(el.files?.[0]); return; }
     if (el.hasAttribute("data-areas")) { this._setAreas(el); return; }
     if (el.id === "csv") {
@@ -389,14 +391,10 @@ class HafsPanel extends HTMLElement {
       <span class="wmeta">${esc(meta)}</span></button></li>`;
   }
 
-  // ---- Training (Verlauf + Muskelgruppen) -----------------------------------------------
+  // ---- Training (Verlauf) ---------------------------------------------------------------
 
   async _view_training() {
-    const t = this._t;
-    const seg = `<div class="seg" role="group">${["workouts", "muscles"].map((m) =>
-      `<button data-act="train-mode" data-v="${m}" aria-pressed="${this._trainMode === m}">${esc(t(m === "workouts" ? "workouts_mode" : "muscles"))}</button>`).join("")}</div>`;
-    if (this._trainMode === "muscles") return seg + (await this._muscleView());
-    return seg + (await this._historyView());
+    return this._historyView();
   }
 
   async _historyView() {
@@ -463,16 +461,48 @@ class HafsPanel extends HTMLElement {
     return `<tr><td class="no">${s.no ?? i + 1}</td><td class="val">${esc(main)}</td><td>${kind}${att}${target}${s.note ? ` <span class="snote">${esc(s.note)}</span>` : ""}</td></tr>`;
   }
 
-  async _muscleView() {
+  // ---- Statistik -----------------------------------------------------------------------
+
+  async _view_stats() {
     const t = this._t, f = this._f;
-    const d = await this._query("muscles", { weeks: 53 });
+    const months = this._trendRange === "all" ? 0 : Number(this._trendRange);
+    const [d, trend] = await Promise.all([this._query("muscles", { weeks: 53 }), this._query("routine_trend", { months }).catch(() => null)]);
     const win = this._window;
     const wins = `<div class="seg" role="group">${WINDOWS.map((w) =>
       `<button data-act="window" data-v="${w}" aria-pressed="${w === win}">${esc(t("weeks_n_short", w))}</button>`).join("")}</div>`;
     const last12 = d.weeks.slice(-12).map((w, i) => ({ label: f.dayMonth(w), short: f.dayMonth(w), value: d.workouts.slice(-12)[i] }));
-    return `<div class="grid two">
+    return `${trend ? this._trendCard(trend.routines) : ""}<div class="grid two">
       <section class="card"><div class="head"><h2>${esc(t("sets_by_muscle"))}</h2>${wins}</div>${this._muscleBars(d, win)}<p class="hint">${esc(t("muscle_hint"))}</p></section>
       <section class="card"><h2>${esc(t("workouts_per_week"))}</h2>${barChart(last12, { ariaLabel: t("workouts_per_week") })}</section></div>`;
+  }
+
+  // Training days over time: total volume and the strength factor (heaviest set per exercise against the start of the range).
+  _trendCard(routines) {
+    const t = this._t, f = this._f;
+    const ranges = `<div class="seg" role="group">${["3", "12", "all"].map((k) =>
+      `<button data-act="trend-range" data-v="${k}" aria-pressed="${k === this._trendRange}">${esc(t("range_" + k))}</button>`).join("")}</div>`;
+    if (!routines.length) return `<section class="card"><div class="head"><h2>${esc(t("trend_title"))}</h2>${ranges}</div><p class="muted">${esc(t("trend_none"))}</p></section>`;
+    const key = (r) => r.id || "name:" + r.name;
+    const day = routines.find((r) => key(r) === this._trendId) || routines[0];
+    const pick = `<select id="trend-day" aria-label="${esc(t("trend_day"))}">${routines.map((r) =>
+      `<option value="${esc(key(r))}"${r === day ? " selected" : ""}>${esc(r.name)} (${r.sessions.length})</option>`).join("")}</select>`;
+    const ss = day.sessions;
+    const pct = (v) => `${f.num(Math.round(v * 1000) / 10)} %`;
+    const vol = ss.map((s) => ({ t: new Date(s.date).getTime(), y: s.volume, label: `${f.date(s.date)}: ${f.tonnes(s.volume)}, ${s.sets} ${t("sets")}` }));
+    const fac = ss.filter((s) => s.factor != null).map((s) => ({ t: new Date(s.date).getTime(), y: s.factor * 100, label: `${f.date(s.date)}: ${pct(s.factor)}` }));
+    const x = (ms) => f.shortMonth(new Date(ms).toISOString());
+    const none = `<p class="muted">${esc(t("no_data"))}</p>`;
+    const first = ss[0], last = ss[ss.length - 1];
+    const change = (a, b) => (a > 0 ? `${b >= a ? "+" : "−"}${f.num(Math.abs(Math.round((b / a - 1) * 1000) / 10))} %` : "");
+    const facts = ss.length > 1 ? `<dl class="facts compact">
+      <div><dt>${esc(t("sessions"))}</dt><dd>${f.int(ss.length)}</dd></div>
+      <div><dt>${esc(t("trend_volume"))}</dt><dd>${esc(f.tonnes(last.volume))}</dd><small>${esc(change(first.volume, last.volume))}</small></div>
+      <div><dt>${esc(t("trend_factor"))}</dt><dd>${last.factor != null ? esc(pct(last.factor)) : "–"}</dd></div></dl>` : "";
+    return `<section class="card"><div class="head"><h2>${esc(t("trend_title"))}</h2>${ranges}</div>
+      <div class="filters one"><label class="fld"><span>${esc(t("trend_day"))}</span>${pick}</label></div>${facts}
+      <div class="grid two"><div><h3>${esc(t("trend_volume"))}</h3>${lineChart(vol, { fmtX: x, fmtY: (v) => f.tonnes(v), ariaLabel: t("trend_volume") }) || none}</div>
+      <div><h3>${esc(t("trend_factor"))}</h3>${lineChart(fac, { fmtX: x, fmtY: (v) => `${f.int(v)} %`, ariaLabel: t("trend_factor") }) || none}</div></div>
+      <p class="hint">${esc(t("trend_hint"))}</p></section>`;
   }
 
   // ---- Übungen --------------------------------------------------------------------------

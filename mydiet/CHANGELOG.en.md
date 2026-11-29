@@ -2,6 +2,15 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.0.6
+
+### New
+- **Statistics in training:** a tab of its own, **Statistics** (Training → Statistics), with the new **progress per training day**: for every workout of a training day the total volume and the strength factor (heaviest set of every exercise against the first workout of the period, averaged over all sets). Also sets per muscle group and workouts per week, which used to be under *Training → Muscle groups*; *Training* now shows only the workouts.
+- **HAFS app 0.6.11:** the same progress chart under *Statistics*.
+
+### Changed
+- **HAFS app 0.6.11:** the statistics no longer jump up to the review: the review shows its last state at once, and the scroll position is kept when switching tabs. Exercises not trained for 90 days fold away under *Show older exercises*.
+
 ## 2.0.5
 
 ### New

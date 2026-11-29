@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hafs/app_state.dart';
+import 'package:hafs/charts.dart';
 import 'package:hafs/credentials.dart';
 import 'package:hafs/l10n.dart';
 import 'package:hafs/repo.dart';
@@ -62,6 +63,9 @@ void main() {
     workout(DateTime(2026, 11, 3, 18), 'bench', [(60, 8), (60, 8), (60, 8), (60, 8)]);
     workout(DateTime(2026, 10, 27, 18), 'bench', [(57.5, 8), (57.5, 8), (57.5, 8), (57.5, 8)]);
     workout(DateTime(2026, 11, 9, 18), 'row', [(50, 10), (50, 10), (50, 10)]);
+    tester.view.physicalSize = const Size(800, 3000); // tall enough that the lazy list builds every row
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(host(StatsTab(app: app, today: today)));
     expect(find.text('Workouts pro Woche'), findsOneWidget);
     expect(find.text('Brust'), findsOneWidget);
@@ -153,5 +157,42 @@ void main() {
     expect(m.secondary, ['triceps', 'shoulders']);
     expect(repo.statSets('bench').single.weight, 60);
     expect(repo.statSets('bench', equipmentId: 'x'), isEmpty);
+  });
+
+  testWidgets('exercises not done for 90 days fold away below the list', (tester) async {
+    workout(DateTime(2026, 11, 3, 18), 'bench', [(60, 8)]);
+    workout(DateTime(2026, 6, 1, 18), 'row', [(50, 10)]); // more than 90 days before today
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host(StatsTab(app: app, today: today)));
+    List<String?> tiles() => tester.widgetList<ListTile>(find.byType(ListTile)).map((t) => (t.title as Text).data).toList();
+    expect(tiles(), ['Bankdrücken']);
+    await tester.tap(find.text('Ältere Übungen anzeigen (1)'));
+    await tester.pump();
+    expect(tiles(), ['Bankdrücken', 'Rudern']);
+    expect(find.text('Ältere Übungen ausblenden'), findsOneWidget);
+  });
+
+  testWidgets('progress per training day: one chart for the volume, one for the strength factor', (tester) async {
+    app.local!.upsert('routine', {'id': 'r1', 'owner': 'u1', 'updated_at': '2026-01-01T00:00:00+00:00', 'name': 'Push A'}, dirty: false);
+    for (final w in [(DateTime(2026, 10, 20, 18), 60.0), (DateTime(2026, 11, 3, 18), 65.0)]) {
+      final r = Repo(app.local!, clock: () => w.$1);
+      final id = r.startWorkout(routineName: 'Push', routineId: 'r1');
+      r.addSet(workoutId: id, exerciseId: 'bench', weight: w.$2, reps: 8);
+      r.finishWorkout(id);
+    }
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host(StatsTab(app: app, today: today)));
+    expect(find.text('Verlauf je Trainingstag'), findsOneWidget);
+    expect(find.text('Push A (2)'), findsOneWidget); // the routine's current name
+    expect(find.text('Gesamtvolumen'), findsOneWidget);
+    expect(find.text('Kraftfaktor (%)'), findsOneWidget);
+    expect(find.byType(LineChart), findsNWidgets(2));
+    // three months back from 10 Nov still holds both workouts; a range without them shows the hint
+    final points = app.repo!.trendSets(since: DateTime(2026, 11, 1));
+    expect(points.single.routineName, 'Push A');
   });
 }

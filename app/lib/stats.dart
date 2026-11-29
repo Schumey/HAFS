@@ -143,3 +143,88 @@ Map<String, double> averageSetsPerWeek(Map<DateTime, Map<String, double>> perWee
   }
   return {for (final e in sum.entries) e.key: e.value / weeks};
 }
+
+/// Ein Arbeitssatz mit seinem Trainingstag, für [routineTrend].
+class TrendSet {
+  const TrendSet({
+    required this.workoutId,
+    required this.day,
+    required this.routineKey,
+    required this.routineName,
+    required this.exerciseId,
+    this.weight,
+    this.reps,
+    this.kind = 'work',
+  });
+
+  final String workoutId;
+  final DateTime day;
+  final String routineKey; // routine_id, ohne sie (Import) 'name:<Name>'
+  final String routineName;
+  final String exerciseId;
+  final double? weight;
+  final int? reps;
+  final String kind;
+
+  bool get counts => kind != 'warmup' && (reps ?? 0) > 0;
+}
+
+/// Ein Workout eines Trainingstags im Verlauf.
+class TrendPoint {
+  TrendPoint(this.workoutId, this.day, this.volume, this.sets, this.factor);
+
+  final String workoutId;
+  final DateTime day;
+  final double volume; // Gewicht × Wiederholungen der Arbeitssätze
+  final int sets;
+  final double? factor; // Kraftfaktor, 1.0 = wie zu Beginn
+}
+
+class RoutineTrend {
+  RoutineTrend(this.key, this.name, this.points);
+
+  final String key;
+  final String name;
+  final List<TrendPoint> points; // älteste zuerst
+}
+
+/// Verlauf je Trainingstag (wie die Abfrage `routine_trend` des Servers): je Workout das Gesamtvolumen und der
+/// Kraftfaktor. Der Faktor vergleicht den schwersten Satz jeder Übung mit derselben Übung im ersten Workout des
+/// Trainingstags unter [sets] (bei Übungen ohne Gewicht die Wiederholungen) und mittelt über die Übungen, gewichtet
+/// nach ihren Sätzen. Die zuletzt trainierten Trainingstage zuerst.
+List<RoutineTrend> routineTrend(List<TrendSet> sets) {
+  final ordered = [...sets.where((s) => s.counts)]..sort((a, b) => a.day.compareTo(b.day));
+  final names = <String, String>{};
+  // Trainingstag → Workout → Übung → (schwerstes Gewicht, meiste Wiederholungen, Sätze)
+  final days = <String, Map<String, Map<String, (double, int, int)>>>{};
+  final info = <String, (DateTime, double, int)>{}; // Workout → (Tag, Volumen, Sätze)
+  for (final s in ordered) {
+    names[s.routineKey] = s.routineName;
+    final ex = days.putIfAbsent(s.routineKey, () => {}).putIfAbsent(s.workoutId, () => {});
+    final w = s.weight ?? 0, r = s.reps!;
+    final old = ex[s.exerciseId] ?? (0.0, 0, 0);
+    ex[s.exerciseId] = (w > old.$1 ? w : old.$1, r > old.$2 ? r : old.$2, old.$3 + 1);
+    final i = info[s.workoutId] ?? (s.day, 0.0, 0);
+    info[s.workoutId] = (i.$1, i.$2 + w * r, i.$3 + 1);
+  }
+  final out = <RoutineTrend>[];
+  days.forEach((key, workouts) {
+    final base = <String, (bool, double)>{}; // Übung → (mit Gewicht?, Wert im ersten Workout)
+    final points = <TrendPoint>[];
+    workouts.forEach((wid, exercises) {
+      var num = 0.0, den = 0;
+      exercises.forEach((ex, e) {
+        final kg = e.$1 > 0;
+        final value = kg ? e.$1 : e.$2.toDouble();
+        if (base[ex]?.$1 != kg) base[ex] = (kg, value);
+        num += e.$3 * value / base[ex]!.$2;
+        den += e.$3;
+      });
+      final i = info[wid]!;
+      points.add(TrendPoint(wid, i.$1, i.$2, i.$3, den == 0 ? null : num / den));
+    });
+    out.add(RoutineTrend(key, names[key]!, points));
+  });
+  out.sort((a, b) => b.points.last.day.compareTo(a.points.last.day));
+  return out;
+}

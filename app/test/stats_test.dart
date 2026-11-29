@@ -104,4 +104,30 @@ void main() {
     expect(avg['lats'], 1);
     expect(avg.containsKey('legs'), isFalse);
   });
+
+  test('routine trend: volume and strength factor per training day, same numbers as the server', () {
+    TrendSet t(String w, DateTime day, String ex, double weight, int reps, {String key = 'r1', String name = 'Push A', String kind = 'work'}) =>
+        TrendSet(workoutId: w, day: day, routineKey: key, routineName: name, exerciseId: ex, weight: weight, reps: reps, kind: kind);
+    final oct = DateTime(2026, 10, 1, 10), nov = DateTime(2026, 11, 1, 10), later = DateTime(2026, 11, 5, 10);
+    final days = routineTrend([
+      t('w1', oct, 'bench', 40, 10, kind: 'warmup'),
+      for (var i = 0; i < 3; i++) t('w1', oct, 'bench', 60, 8),
+      t('w1', oct, 'row', 50, 10),
+      t('w2', nov, 'bench', 66, 8), t('w2', nov, 'bench', 63, 8), t('w2', nov, 'bench', 60, 8), t('w2', nov, 'row', 50, 10),
+      t('w3', later, 'row', 40, 10, key: 'name:Rücken', name: 'Rücken'),
+    ]);
+    expect(days.map((d) => d.name), ['Rücken', 'Push A']); // most recently trained first
+    final push = days[1];
+    expect(push.points.map((p) => p.volume), [1940, 2012]);
+    expect(push.points.map((p) => p.sets), [4, 4]);
+    expect(push.points[0].factor, 1.0);
+    expect(push.points[1].factor, closeTo(1.075, 1e-9)); // (3 × 1.1 + 1 × 1.0) / 4
+  });
+
+  test('routine trend: exercises without weight compare their reps', () {
+    TrendSet t(String w, DateTime day, int reps) => TrendSet(workoutId: w, day: day, routineKey: 'r', routineName: 'Pull', exerciseId: 'pullup', weight: 0, reps: reps);
+    final p = routineTrend([t('a', d1, 8), t('b', d2, 10)]).single.points;
+    expect(p.map((x) => x.factor), [1.0, 1.25]);
+    expect(p.map((x) => x.volume), [0, 0]);
+  });
 }

@@ -204,6 +204,55 @@ def exercise(conn, owner, now, tz, params) -> dict:
             "sessions": sessions, "records": records, "target": dict(t) if t else None}
 
 
+def routine_trend(conn, owner, now, tz, params) -> dict:
+    """How each training day developed: one entry per finished workout of the day, oldest first.
+
+    `volume` sums weight × reps of the working sets. `factor` compares the heaviest set of every exercise with the
+    same exercise in the first workout of the day in the range (reps for exercises without weight), averaged over the
+    exercises weighted by their number of sets: 1.0 = like the start, 1.1 = 10 % more. Days are grouped by the
+    routine (imported workouts without one by their name); `months` limits the range (0 = everything). Days with at
+    least one workout in the range, the most recently trained first."""
+    months = int(params.get("months", 0))
+    if not 0 <= months <= 120:
+        raise ValueError("months must be 0 to 120")
+    local = now.astimezone(tz) if tz else now
+    since = (local.date() - timedelta(days=round(months * 30.44))).isoformat() if months else ""
+    names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM routine WHERE owner=? AND deleted=0", (owner,))}
+    days: dict[str, dict] = {}
+    for r in conn.execute(
+            "SELECT w.id wid, w.started_at, w.routine_id rid, w.routine_name rname, s.exercise_id ex, s.weight, s.reps "
+            "FROM workout w JOIN workout_set s ON s.workout_id=w.id AND s.deleted=0 AND s.kind!='warmup' AND COALESCE(s.reps, 0) > 0 "
+            "WHERE w.owner=? AND w.deleted=0 AND w.ended_at IS NOT NULL AND w.started_at >= ? "
+            "AND (COALESCE(w.routine_id, '') != '' OR w.routine_name != '') ORDER BY w.started_at, s.done_at", (owner, since)):
+        key = r["rid"] or "name:" + r["rname"]
+        day = days.setdefault(key, {"id": r["rid"] or "", "name": names.get(r["rid"]) or r["rname"], "workouts": {}})
+        w = day["workouts"].setdefault(r["wid"], {"workout_id": r["wid"], "date": (r["started_at"] or "")[:10], "volume": 0.0, "sets": 0, "ex": {}})
+        weight, reps = r["weight"] or 0.0, r["reps"]
+        w["volume"] += weight * reps
+        w["sets"] += 1
+        e = w["ex"].setdefault(r["ex"], {"weight": 0.0, "reps": 0, "sets": 0})
+        e["weight"] = max(e["weight"], weight)
+        e["reps"] = max(e["reps"], reps)
+        e["sets"] += 1
+    out = []
+    for day in days.values():
+        base: dict[str, tuple[str, float]] = {}   # exercise -> (unit, value) of its first workout in the range
+        sessions = []
+        for w in day["workouts"].values():
+            num = den = 0.0
+            for ex, e in w["ex"].items():
+                unit, value = ("kg", e["weight"]) if e["weight"] > 0 else ("reps", float(e["reps"]))
+                if ex not in base or base[ex][0] != unit:
+                    base[ex] = (unit, value)
+                num += e["sets"] * value / base[ex][1]
+                den += e["sets"]
+            sessions.append({"workout_id": w["workout_id"], "date": w["date"], "volume": round(w["volume"], 1), "sets": w["sets"],
+                             "factor": round(num / den, 3) if den else None})
+        out.append({"id": day["id"], "name": day["name"], "sessions": sessions})
+    out.sort(key=lambda d: d["sessions"][-1]["date"], reverse=True)
+    return {"routines": out}
+
+
 def plan(conn, owner, now, tz, params) -> dict:
     """Programs, loose routines and the gyms with their equipment (read only; editing happens in the app)."""
     local = now.astimezone(tz) if tz else now
@@ -355,7 +404,7 @@ QUERIES: dict[str, Callable[..., dict]] = {
     "session": session,
     "plan_edit": plan_edit,
     "overview": overview, "muscles": muscles, "workouts": workouts, "workout": workout,
-    "exercises": exercises, "exercise": exercise, "plan": plan,
+    "exercises": exercises, "exercise": exercise, "plan": plan, "routine_trend": routine_trend,
 }
 
 

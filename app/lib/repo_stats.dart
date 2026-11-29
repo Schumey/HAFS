@@ -18,12 +18,33 @@ extension StatsRepo on Repo {
           ),
       ];
 
-  /// Übungen mit mindestens einem Satz, die meistgenutzten zuerst.
+  /// Arbeitssätze abgeschlossener Workouts mit Trainingstag seit [since], für `routineTrend`.
+  List<TrendSet> trendSets({DateTime? since}) => [
+        for (final r in local.rows(
+            'SELECT w.id wid, w.started_at, w.routine_id rid, w.routine_name rname, r.name live, s.exercise_id, s.weight, s.reps, s.kind '
+            'FROM workout w JOIN workout_set s ON s.workout_id = w.id LEFT JOIN routine r ON r.id = w.routine_id AND r.deleted = 0 '
+            "WHERE w.deleted = 0 AND s.deleted = 0 AND w.ended_at IS NOT NULL AND w.started_at >= ? "
+            "AND (COALESCE(w.routine_id, '') != '' OR w.routine_name != '') ORDER BY w.started_at",
+            [since == null ? '' : since.toIso8601String()]))
+          TrendSet(
+            workoutId: r['wid'] as String,
+            day: DateTime.parse(r['started_at'] as String),
+            routineKey: (r['rid'] as String?)?.isNotEmpty == true ? r['rid'] as String : 'name:${r['rname']}',
+            routineName: (r['live'] as String?) ?? r['rname'] as String,
+            exerciseId: r['exercise_id'] as String,
+            weight: (r['weight'] as num?)?.toDouble(),
+            reps: r['reps'] as int?,
+            kind: r['kind'] as String,
+          ),
+      ];
+
+  /// Übungen mit mindestens einem Satz, die meistgenutzten zuerst; `lastUsed` = Beginn des letzten Workouts damit.
   List<ExerciseInfo> trainedExercises() => [
         for (final r in local.rows(
-            'SELECT e.id, e.name, e.kind, e.catalog_key, COUNT(s.id) n FROM exercise e JOIN workout_set s ON s.exercise_id = e.id '
+            'SELECT e.id, e.name, e.kind, e.catalog_key, COUNT(s.id) n, MAX(w.started_at) last FROM exercise e JOIN workout_set s ON s.exercise_id = e.id '
+            'JOIN workout w ON w.id = s.workout_id AND w.deleted = 0 '
             "WHERE e.deleted = 0 AND s.deleted = 0 AND s.kind != 'warmup' GROUP BY e.id ORDER BY n DESC, e.name COLLATE NOCASE"))
-          ExerciseInfo(r['id'] as String, r['name'] as String, r['kind'] as String, r['catalog_key'] as String, null),
+          ExerciseInfo(r['id'] as String, r['name'] as String, r['kind'] as String, r['catalog_key'] as String, r['last'] as String?),
       ];
 
   List<DateTime> workoutDays({DateTime? since}) => [

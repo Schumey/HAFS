@@ -23,6 +23,8 @@ class _ReviewCardState extends State<ReviewCard> {
   @override
   void initState() {
     super.initState();
+    // the last answer right away: a card appearing a moment later would push the page down under the finger
+    _data = widget.app.lastReview;
     _load();
   }
 
@@ -30,6 +32,7 @@ class _ReviewCardState extends State<ReviewCard> {
     if (!widget.app.hasCredentials) return;
     try {
       final r = await widget.app.review();
+      widget.app.lastReview = r;
       if (mounted) setState(() => _data = r);
     } catch (_) {
       // offline or an older server: no card

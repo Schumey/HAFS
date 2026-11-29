@@ -116,6 +116,9 @@ class AppState extends ChangeNotifier {
   String? syncError;
   String phase = '';
 
+  /// Last answer of [review] (without the AI text), shown at once while the statistics fetch a new one.
+  Map<String, dynamic>? lastReview;
+
   /// Progression settings kept on the server (`hafs/pref/*`), cached here: key -> value ('' = default).
   static const settingKeys = ['hit_fraction', 'cut_drop_set_first', 'rest_default', 'count_warmups'];
   final Map<String, String> settings = {};
