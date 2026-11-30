@@ -9,6 +9,9 @@ library;
 
 import 'dart:convert';
 
+/// Links the page may open through the bridge (`openUrl`): the documentation in the repository.
+const docsPrefix = 'https://github.com/Schumey/HAFS/blob/main/docs';
+
 /// JavaScript that calls `window.<fn>(args…)` if the page defines it.
 String jsCall(String fn, List<Object?> args) => 'window.$fn && window.$fn(${args.map(jsonEncode).join(', ')})';
 
@@ -22,6 +25,7 @@ class NutritionBridge {
     required this.scan,
     required this.health,
     required this.checkUpdate,
+    this.openUrl,
   });
 
   /// Runs JavaScript in the page.
@@ -30,6 +34,9 @@ class NutritionBridge {
   final Future<Map<String, String>> Function() scan;
   final Future<(String, String)> Function(int days, bool ask) health;
   final Future<void> Function() checkUpdate;
+
+  /// Opens a link of the documentation in the browser (the page's help button).
+  final Future<void> Function(String url)? openUrl;
 
   Future<void> handle(String message) async {
     final Map msg;
@@ -61,6 +68,10 @@ class NutritionBridge {
         await run(jsCall('mdaHealthResult', [json, error]));
       case 'checkUpdate':
         await checkUpdate();
+      case 'openUrl':
+        // only the documentation: the page must not open arbitrary links through the app
+        final url = args.isNotEmpty ? args.first : null;
+        if (url is String && url.startsWith('$docsPrefix/') && openUrl != null) await openUrl!(url);
       default:
         break; // print and unknown methods: nothing to do
     }

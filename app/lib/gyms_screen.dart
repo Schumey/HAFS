@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'help.dart';
 import 'l10n.dart';
 import 'photo.dart';
 import 'repo_gym.dart';
@@ -63,7 +64,7 @@ class _GymsScreenState extends State<GymsScreen> {
   Widget build(BuildContext context) {
     final gyms = widget.app.repo!.gyms();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('gyms_title'))),
+      appBar: AppBar(title: Text(tr('gyms_title')), actions: const [HelpButton(HelpTopic.gyms)]),
       floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: Text(tr('gym_add'))),
       body: gyms.isEmpty
           ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(tr('gyms_empty'), textAlign: TextAlign.center)))

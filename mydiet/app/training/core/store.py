@@ -6,7 +6,7 @@ import os
 from contextlib import closing
 from typing import Any
 
-from . import aiplan, catalog, db, gymrun, importers, review as review_mod, status, sync, targets, webview, zones
+from . import aiplan, catalog, db, gymrun, importers, planimport, review as review_mod, status, sync, targets, webview, zones
 
 
 class Store:
@@ -95,6 +95,22 @@ class Store:
             phase = targets.get_pref(conn, owner, "phase") or targets.get_pref(conn, owner, "phase_auto")
         return {"instructions": aiplan.build_instructions(days, minutes, goal, notes, phase, exercises, lang),
                 "known": {e["id"]: e["name"] for e in exercises}}
+
+    def import_plan(self, owner: str, text: str, dry_run: bool, fallback_name: str = "Import") -> dict:
+        """A plan as JSON text (see core/planimport.py): matched against the user's exercises. Without dry_run the
+        program, its training days and any new exercises are saved like a push from a client."""
+        with self._conn() as conn:
+            catalog.seed(conn, owner)
+            known, rank = planimport.known_names(conn, owner)
+            plan = planimport.parse(text, known, rank)
+            out = {"plan": plan, "summary": planimport.summary(plan)}
+            if not dry_run:
+                recs = planimport.records(plan, owner, fallback_name)
+                result = sync.push(conn, owner, recs)
+                if result["rejected"]:
+                    raise ValueError(f"plan not saved: {result['rejected'][0]['reason']}")
+                out["program_id"] = recs["program"][0]["id"]
+            return out
 
     def review(self, owner: str, now, tz, lang: str = "de") -> dict:
         """Stagnating exercises and neglected muscle groups, with the prompt for the optional AI summary."""

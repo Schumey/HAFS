@@ -92,6 +92,14 @@ class HafsLivePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityA
                     share(call.argument<String>("path") ?: "", call.argument<String>("text") ?: "", call.argument<String>("title") ?: "")
                     result.success(null)
                 }
+                "openUrl" -> {
+                    val url = call.argument<String>("url") ?: ""
+                    if (!url.startsWith("https://")) throw IllegalArgumentException("only https links")
+                    val view = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    val a = activity
+                    if (a != null) a.startActivity(view) else context.startActivity(view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {

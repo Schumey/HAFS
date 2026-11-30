@@ -114,6 +114,9 @@ class AppState extends ChangeNotifier {
   Repo? repo;
   bool syncing = false;
   String? syncError;
+
+  /// Opens the help for the tab the nutrition page shows; set by the page's view once it is loaded.
+  Future<void> Function()? nutritionHelp;
   String phase = '';
 
   /// Last answer of [review] (without the AI text), shown at once while the statistics fetch a new one.
@@ -242,6 +245,30 @@ class AppState extends ChangeNotifier {
     } finally {
       await connection.close();
     }
+  }
+
+  /// A plan written elsewhere (JSON text, exercises by name) through `hafs/plan/import`. [dryRun] returns only the
+  /// preview with what each name was matched to; first syncs so exercises made on this device are known. Otherwise
+  /// the server saves program, training days and new exercises, and a sync brings them here.
+  Future<Map<String, dynamic>> importPlan(String text, {required bool dryRun}) async {
+    if (!hasCredentials) throw HaException('not signed in');
+    if (dryRun) await syncNow();
+    final connection = await _connect(address!, _token!);
+    Map<String, dynamic> out;
+    try {
+      final r = await connection.call('hafs/plan/import', {'text': text, 'dry_run': dryRun, 'fallback_name': tr('from_import')});
+      out = Map<String, dynamic>.from(r as Map);
+    } finally {
+      await connection.close();
+    }
+    if (!dryRun) {
+      // a sync running now may have pulled before the plan was saved: wait for it, then pull again
+      for (var i = 0; syncing && i < 300; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      await syncNow();
+    }
+    return out;
   }
 
   Future<void> syncNow() async {

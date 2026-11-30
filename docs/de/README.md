@@ -28,7 +28,7 @@ Diese Anleitung ist in einzelne Seiten aufgeteilt. Jede Seite beschreibt ein The
 
 | Seite | Inhalt |
 |---|---|
-| [Training](training.md) | Bereich Training einschalten, Reiter, Import, Umstieg von der HAFS-Integration |
+| [Training](training.md) | Bereich Training einschalten, Reiter, Pläne anlegen und importieren, Gewichtsvorschläge, Workout, Statistik, Import, Umstieg von der HAFS-Integration |
 | [Training in Home Assistant](training-ha.md) | Entitäten, Events, Studio per Zone, Schnittstelle, Assist |
 
 ## Zusatzfunktionen

@@ -6,6 +6,8 @@ HAFS has two areas: **Nutrition** (the diary as you know it) and **Training** (s
 
 **Requirement:** *Settings → Areas* is set to **Nutrition and training** or **Training only**.
 
+**Help in HAFS:** the **?** at the top right (in the HAFS app in the top bar) opens the guide for the tab you are on.
+
 ## Switch training on
 
 1. Open HAFS in Home Assistant and go to *Settings*. The first card is **Areas**.
@@ -29,8 +31,46 @@ The same choice is under *Training → Settings → Areas*. With **Nutrition onl
 | **Training** | All workouts by month with sets and weights |
 | **Statistics** | Progress per training day (total volume and strength factor, see below), training plan, duration and rest, training calendar, sets per muscle group with balance, workouts per week |
 | **Exercises** | All exercises with search and filters; per exercise its history (estimated 1RM, weight, volume), records, suggestion, equipment |
-| **Plans** | Create and edit training plans and training days, gyms with their equipment and weight steps |
+| **Plans** | Create, edit and import training plans and training days, gyms with their equipment and weight steps |
 | **Settings** | What **Today** shows, rest between sets, nutrition phase, rules for progression, import, export, take over |
+
+## Create training plans
+
+A **training plan** consists of training days (e.g. "Push", "Pull", "Legs"), each training day of exercises with sets, a rep range, rest and optional warm-up sets. When you start, HAFS always suggests the next training day:
+
+- **Rotation** (no weekdays): the training day after the one trained last, whatever the day.
+- **Weekdays:** tick exactly one weekday per training day (in the order of the training days). Then today's training day applies, otherwise the next one.
+
+Ways to create a plan:
+
+| Way | Where | What happens |
+|---|---|---|
+| **By hand** | Web: *Plans → New training plan* and *New training day*; app: *Training → Training days → Training plans* | You choose name, training days, exercises and numbers yourself. |
+| **From template** | App: *… → Training plans → From template* | Full body (3 days), upper/lower (4 days) or push/pull/legs (3 days), filled with your most trained matching exercises. |
+| **From history** | App: *… → Training plans → From history* | Turns the training days you used recently (imported workouts too) into a plan; exercises, sets and reps come from your last workouts. |
+| **AI suggestion** | App: *… → Training plans →* head icon | The AI set up in Home Assistant (`ai_task`) builds a plan from your exercises. You choose days per week, minutes and wishes and see a draft first. Only exercise names, muscle groups, your wishes and the nutrition phase are sent. |
+| **Import** | Web: *Plans → Import plan*; app: *… → Training plans →* download icon | A plan as JSON, e.g. from Claude or ChatGPT, see [Import a training plan](#import-a-training-plan). |
+
+A training day belongs to at most one plan. If you delete a plan, its training days stay as "Training days without a plan".
+
+## Weight suggestions
+
+HAFS suggests the next weight for every exercise (double progression):
+
+- **Up:** when the working sets reach the top of the rep range, one weight step is added and the reps start at the bottom again.
+- **Hold:** reps inside the range keep the weight; the aim is one more rep.
+- **Down:** sets below the bottom of the range go one step back.
+
+The nutrition phase shifts this: in a **cut** the top of the range has to be reached twice in a row before the weight goes up, and one weak workout already lowers it. In a **bulk** and when **maintaining**, once at the top is enough, and the weight drops only after two weak workouts. After a break of 14 days with the exercise it goes one step back. The steps come from the equipment in the gym (weight stack, plates, dumbbells); without equipment they are 2.5 kg.
+
+Under *Training → Settings* you choose when to go up (all sets, three quarters or half at the top) and whether a cut drops a set before lowering the weight. In the HAFS app you can also set the next weight of an exercise by hand once.
+
+## During the workout
+
+- **Rest timer:** after every working set the exercise's rest runs, otherwise the default from *Settings → Rest between sets*. At the end there is a sound and vibration; **+30 s** extends it. In the HAFS app the rest is also shown in the notification, where you enter the next set.
+- **Supersets:** exercises marked as *Superset with the exercise above* in the training day share a letter. After a set you go on to the next exercise of the group without rest; the rest runs only after the last one.
+- **Equipment busy:** in the HAFS app **Swap** replaces an exercise with another one for the same muscle group; exercises with equipment in the current gym come first.
+- **Finished exercises** fold into one line; a tap opens them again.
 
 ## Progress per training day
 
@@ -81,6 +121,31 @@ Open a workout under **Training**. At the bottom you can **Change date** (the se
 ## Nutrition phase
 
 The suggested weights depend on whether you are losing, maintaining or gaining. *Training → Settings → Nutrition phase* is **Automatic** by default: your goal from *Nutrition → Settings* applies (lose = cut, maintain, gain = bulk). Choose a phase by hand when it should differ.
+
+## Import a training plan
+
+A plan written for you by an AI (Claude, ChatGPT) or a coach is taken over as JSON text:
+
+1. Open *Training → Plans* and tap **Import plan** (in the app the download icon at the top of the training plans).
+2. Paste the text. Text around it and code fences do no harm. In the app, **Copy format** copies ready-made instructions with the format that you can paste into the chat with the AI.
+3. Tap **Check**. The preview shows every exercise and which of your exercises it was matched to. HAFS recognises the names of the exercise list, English names and common short forms ("Bench press", "Squat", "Lat pulldown"). Anything that does not fit is created as a **new exercise**.
+4. Tap **Use plan**. This creates a training plan, its training days and the new exercises.
+
+```json
+{
+  "name": "Upper/Lower",
+  "weekdays": [1, 2, 4, 5],
+  "days": [
+    {"name": "Upper A", "exercises": [
+      {"name": "Barbell bench press", "sets": 4, "reps": "6-8", "rest": 150},
+      {"name": "Seated cable row", "sets": 3, "reps": "8-12", "superset": "A"},
+      {"name": "Face pull", "sets": 3, "reps": "12-15", "superset": "A"}
+    ]}
+  ]
+}
+```
+
+`reps` is a number or a range like `"8-12"`, `rest` the rest in seconds. `weekdays` (1 = Monday) applies only with exactly one weekday per training day, otherwise the plan is a rotation. The same `superset` letter on exercises that follow each other makes a superset. Weights are not part of the plan; HAFS suggests them as usual.
 
 ## Import workouts from other apps
 

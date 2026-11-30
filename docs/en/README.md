@@ -28,7 +28,7 @@ This guide is split into separate pages. Each page covers one topic and walks yo
 
 | Page | Contents |
 |---|---|
-| [Training](training.md) | Switch the training area on, tabs, import, moving over from the HAFS integration |
+| [Training](training.md) | Switch the training area on, tabs, create and import plans, weight suggestions, workout, statistics, import, moving over from the HAFS integration |
 | [Training in Home Assistant](training-ha.md) | Entities, events, gym by zone, interface, Assist |
 
 ## Optional features

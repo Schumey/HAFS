@@ -88,6 +88,7 @@ const EN = {
   "Tipp: HAFS-App für Android": "Tip: HAFS app for Android",
   "Du nutzt HAFS in der Home-Assistant-App. Die eigene HAFS-App für Android ergänzt Barcode-Scanner, Health Connect (Gewicht, Schritte, Kalorien), Homescreen-Widgets und Training auch ohne Netz.": "You are using HAFS in the Home Assistant app. The HAFS app for Android adds a barcode scanner, Health Connect (weight, steps, calories), home screen widgets and training without a connection.",
   "HAFS-App laden": "Get the HAFS app",
+  "Hilfe": "Help",
   "Neue App verfügbar: HAFS": "New app available: HAFS",
   "Die HAFS-App ersetzt diese App: Ernährung wie gewohnt, dazu Training, auch ohne Admin-Rechte im Vollbild. Deine Daten liegen in Home Assistant und bleiben erhalten. Nach der Installation kannst Du diese App deinstallieren.": "The HAFS app replaces this app: nutrition as before, plus training, full screen even without admin rights. Your data stays in Home Assistant. After installing it you can uninstall this app.",
   "Nicht mehr zeigen": "Don’t show again",
@@ -783,6 +784,7 @@ Object.assign(LANGS, {
     "Tipp: HAFS-App für Android": "Astuce : application HAFS pour Android",
     "Du nutzt HAFS in der Home-Assistant-App. Die eigene HAFS-App für Android ergänzt Barcode-Scanner, Health Connect (Gewicht, Schritte, Kalorien), Homescreen-Widgets und Training auch ohne Netz.": "Tu utilises HAFS dans l’application Home Assistant. L’application HAFS pour Android ajoute un lecteur de codes-barres, Health Connect (poids, pas, calories), des widgets d’écran d’accueil et l’entraînement même sans connexion.",
     "HAFS-App laden": "Obtenir l’application HAFS",
+    "Hilfe": "Aide",
     "Neue App verfügbar: HAFS": "Nouvelle application disponible : HAFS",
     "Die HAFS-App ersetzt diese App: Ernährung wie gewohnt, dazu Training, auch ohne Admin-Rechte im Vollbild. Deine Daten liegen in Home Assistant und bleiben erhalten. Nach der Installation kannst Du diese App deinstallieren.": "L’application HAFS remplace celle-ci : nutrition comme avant, plus l’entraînement, en plein écran même sans droits d’administrateur. Tes données restent dans Home Assistant. Après l’installation, tu peux désinstaller cette application.",
     "Nicht mehr zeigen": "Ne plus afficher",
@@ -1834,6 +1836,7 @@ Object.assign(LANGS, {
     "Tipp: HAFS-App für Android": "Consejo: app HAFS para Android",
     "Du nutzt HAFS in der Home-Assistant-App. Die eigene HAFS-App für Android ergänzt Barcode-Scanner, Health Connect (Gewicht, Schritte, Kalorien), Homescreen-Widgets und Training auch ohne Netz.": "Estás usando HAFS en la app de Home Assistant. La app HAFS para Android añade escáner de códigos de barras, Health Connect (peso, pasos, calorías), widgets de pantalla de inicio y entrenamiento incluso sin conexión.",
     "HAFS-App laden": "Obtener la app HAFS",
+    "Hilfe": "Ayuda",
     "Neue App verfügbar: HAFS": "Nueva app disponible: HAFS",
     "Die HAFS-App ersetzt diese App: Ernährung wie gewohnt, dazu Training, auch ohne Admin-Rechte im Vollbild. Deine Daten liegen in Home Assistant und bleiben erhalten. Nach der Installation kannst Du diese App deinstallieren.": "La app HAFS sustituye a esta: nutrición como siempre, además entrenamiento, a pantalla completa incluso sin permisos de administrador. Tus datos permanecen en Home Assistant. Tras instalarla puedes desinstalar esta app.",
     "Nicht mehr zeigen": "No volver a mostrar",
@@ -2885,6 +2888,7 @@ Object.assign(LANGS, {
     "Tipp: HAFS-App für Android": "Tip: HAFS-app voor Android",
     "Du nutzt HAFS in der Home-Assistant-App. Die eigene HAFS-App für Android ergänzt Barcode-Scanner, Health Connect (Gewicht, Schritte, Kalorien), Homescreen-Widgets und Training auch ohne Netz.": "Je gebruikt HAFS in de Home Assistant-app. De HAFS-app voor Android voegt een barcodescanner, Health Connect (gewicht, stappen, calorieën), widgets voor het startscherm en training zonder verbinding toe.",
     "HAFS-App laden": "HAFS-app downloaden",
+    "Hilfe": "Help",
     "Neue App verfügbar: HAFS": "Nieuwe app beschikbaar: HAFS",
     "Die HAFS-App ersetzt diese App: Ernährung wie gewohnt, dazu Training, auch ohne Admin-Rechte im Vollbild. Deine Daten liegen in Home Assistant und bleiben erhalten. Nach der Installation kannst Du diese App deinstallieren.": "De HAFS-app vervangt deze app: voeding zoals vertrouwd, plus training, schermvullend ook zonder beheerdersrechten. Je gegevens blijven in Home Assistant. Na de installatie kun je deze app verwijderen.",
     "Nicht mehr zeigen": "Niet meer tonen",
@@ -3948,6 +3952,7 @@ Object.assign(LANGS, {
     "Tipp: HAFS-App für Android": "Suggerimento: app HAFS per Android",
     "Du nutzt HAFS in der Home-Assistant-App. Die eigene HAFS-App für Android ergänzt Barcode-Scanner, Health Connect (Gewicht, Schritte, Kalorien), Homescreen-Widgets und Training auch ohne Netz.": "Stai usando HAFS nell’app Home Assistant. L’app HAFS per Android aggiunge scanner di codici a barre, Health Connect (peso, passi, calorie), widget per la schermata Home e allenamento anche senza connessione.",
     "HAFS-App laden": "Scarica l’app HAFS",
+    "Hilfe": "Guida",
     "Neue App verfügbar: HAFS": "Nuova app disponibile: HAFS",
     "Die HAFS-App ersetzt diese App: Ernährung wie gewohnt, dazu Training, auch ohne Admin-Rechte im Vollbild. Deine Daten liegen in Home Assistant und bleiben erhalten. Nach der Installation kannst Du diese App deinstallieren.": "L’app HAFS sostituisce questa: alimentazione come prima, in più l’allenamento, a schermo intero anche senza diritti di amministratore. I tuoi dati restano in Home Assistant. Dopo l’installazione puoi disinstallare questa app.",
     "Nicht mehr zeigen": "Non mostrare più",
@@ -5011,6 +5016,7 @@ Object.assign(LANGS, {
     "Tipp: HAFS-App für Android": "Dica: app HAFS para Android",
     "Du nutzt HAFS in der Home-Assistant-App. Die eigene HAFS-App für Android ergänzt Barcode-Scanner, Health Connect (Gewicht, Schritte, Kalorien), Homescreen-Widgets und Training auch ohne Netz.": "Você está usando o HAFS no app Home Assistant. O app HAFS para Android adiciona leitor de código de barras, Health Connect (peso, passos, calorias), widgets de tela inicial e treino mesmo sem conexão.",
     "HAFS-App laden": "Baixar o app HAFS",
+    "Hilfe": "Ajuda",
     "Neue App verfügbar: HAFS": "Novo app disponível: HAFS",
     "Die HAFS-App ersetzt diese App: Ernährung wie gewohnt, dazu Training, auch ohne Admin-Rechte im Vollbild. Deine Daten liegen in Home Assistant und bleiben erhalten. Nach der Installation kannst Du diese App deinstallieren.": "O app HAFS substitui este: nutrição como antes, mais treino, em tela cheia mesmo sem direitos de administrador. Seus dados ficam no Home Assistant. Depois de instalar, você pode desinstalar este app.",
     "Nicht mehr zeigen": "Não mostrar novamente",
@@ -6074,6 +6080,7 @@ Object.assign(LANGS, {
     "Tipp: HAFS-App für Android": "Wskazówka: aplikacja HAFS na Androida",
     "Du nutzt HAFS in der Home-Assistant-App. Die eigene HAFS-App für Android ergänzt Barcode-Scanner, Health Connect (Gewicht, Schritte, Kalorien), Homescreen-Widgets und Training auch ohne Netz.": "Używasz HAFS w aplikacji Home Assistant. Aplikacja HAFS na Androida dodaje skaner kodów kreskowych, Health Connect (waga, kroki, kalorie), widżety ekranu głównego i trening także bez połączenia.",
     "HAFS-App laden": "Pobierz aplikację HAFS",
+    "Hilfe": "Pomoc",
     "Neue App verfügbar: HAFS": "Nowa aplikacja dostępna: HAFS",
     "Die HAFS-App ersetzt diese App: Ernährung wie gewohnt, dazu Training, auch ohne Admin-Rechte im Vollbild. Deine Daten liegen in Home Assistant und bleiben erhalten. Nach der Installation kannst Du diese App deinstallieren.": "Aplikacja HAFS zastępuje tę aplikację: odżywianie jak dotąd, do tego trening, na pełnym ekranie także bez uprawnień administratora. Twoje dane zostają w Home Assistant. Po instalacji możesz odinstalować tę aplikację.",
     "Nicht mehr zeigen": "Nie pokazuj więcej",
@@ -7413,6 +7420,35 @@ $("#tabs").append(...TRAIN_TABS.map(t => {
   return b;
 }));
 $("main").append((() => { const s = h("section", { id: "training", role: "tabpanel" }); s.hidden = true; return s; })());
+
+// ---------------------------------------------------------------- help
+// The question mark in the app bar opens the page of the documentation (on GitHub, German or English) for the tab shown.
+// Inside the HAFS app the app bar is the app's own: its question mark calls window.hafsHelp, and the link goes out through
+// the bridge, because the WebView cannot open a browser itself.
+const DOCS = "https://github.com/Schumey/HAFS/blob/main/docs";
+const HELP = {
+  diary: ["diary"], foods: ["foods"], meals: ["diary", "mahlzeiten-speichern-und-kopieren", "save-and-copy-meals"],
+  recipes: ["recipes"], weight: ["weight"], stats: ["goals-and-stats", "statistik", "statistics"], settings: ["settings"],
+  "t-today": ["training", "im-workout", "during-the-workout"],
+  "t-training": ["training", "workout-nachträglich-ändern", "change-a-workout-afterwards"],
+  "t-stats": ["training", "verlauf-je-trainingstag", "progress-per-training-day"],
+  "t-exercises": ["training", "gewichtsvorschläge", "weight-suggestions"],
+  "t-plans": ["training", "trainingspläne-anlegen", "create-training-plans"],
+  "t-settings": ["training", "die-reiter", "the-tabs"],
+};
+function helpUrl(tab = state.tab) {
+  const de = I18N.lang === "de";
+  const [page, anchorDe, anchorEn] = HELP[tab] || ["README"];
+  const anchor = de ? anchorDe : anchorEn;
+  return `${DOCS}/${de ? "de" : "en"}/${page}.md${anchor ? "#" + anchor : ""}`;
+}
+function openHelp(url = helpUrl()) {
+  if (APP_SHELL) window.HAFSBridge.postMessage(JSON.stringify({ m: "openUrl", a: [url] }));
+  else window.open(url, "_blank", "noopener");
+}
+window.hafsHelp = () => openHelp();
+$(".appbar").insertBefore(h("button", { id: "help", type: "button", class: "help", title: "Hilfe", "aria-label": "Hilfe", onclick: () => openHelp() }, "?"),
+  $("#who"));
 
 // The panel answers through the same JSON messages it sent over Home Assistant's WebSocket.
 async function trainingCall(msg) {

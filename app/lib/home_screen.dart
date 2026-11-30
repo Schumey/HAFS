@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'gyms_screen.dart';
 import 'history_screen.dart';
+import 'help.dart';
 import 'l10n.dart';
 import 'nutrition_view.dart';
 import 'repo.dart';
@@ -51,7 +52,14 @@ class _HomeScreenState extends State<HomeScreen> {
         return Scaffold(
           appBar: AppBar(
             title: AreaSwitch(app: app),
-            actions: [if (!nutrition) _SyncButton(app: app)],
+            actions: [
+              if (nutrition)
+                IconButton(tooltip: tr('help'), icon: const Icon(Icons.help_outline), onPressed: () => (app.nutritionHelp ?? () => openLink(docUrl('README')))())
+              else ...[
+                HelpButton(const [HelpTopic.training, HelpTopic.history, HelpTopic.stats, HelpTopic.settings][_tab]),
+                _SyncButton(app: app),
+              ],
+            ],
           ),
           // the nutrition page stays alive once opened (its WebView keeps the diary and the session)
           body: IndexedStack(index: nutrition ? 1 : 0, children: [

@@ -59,7 +59,7 @@ Up to version 1.x HAFS was called **MyDietAssistant**; training was an integrati
 
 ## Training
 
-Under *Settings → Areas*, **Training** adds a second area: training plans and days, gyms with equipment and weight steps, history per exercise with estimated 1RM, sets per muscle group and weight suggestions that follow your nutrition phase (cut, maintain, bulk). Import from GymRun, Strong and Hevy; entities, events and Assist for Home Assistant. Guides: [Training](docs/en/training.md), [Training in Home Assistant](docs/en/training-ha.md).
+Under *Settings → Areas*, **Training** adds a second area: training plans and days, gyms with equipment and weight steps, workouts in the browser or the HAFS app with warm-up sets, supersets and a rest timer, history per exercise with estimated 1RM and records, statistics per training day, training calendar and balance, sets per muscle group and weight suggestions that follow your nutrition phase (cut, maintain, bulk). Plans by hand, from templates, from the AI in Home Assistant or by **importing a plan from Claude or ChatGPT**; workouts from GymRun, Strong and Hevy; entities, events and Assist for Home Assistant. Guides: [Training](docs/en/training.md), [Training in Home Assistant](docs/en/training-ha.md).
 
 <p align="center">
   <img src="docs/screenshots/en/training.png" alt="Training: next training day, figures, sets per muscle group" width="49%">
@@ -86,6 +86,7 @@ The web interface also runs in the Companion app. The HAFS app adds:
 
 - **Training** natively and offline: record workouts, rest timer, notification with set entry, sync with Home Assistant
 - Switch **Nutrition | Training**; nutrition full screen without the HA sidebar
+- **?** at the top opens the matching guide on every page
 
 - Sign-in with a long-lived access token, also without administrator rights (Home Assistant 2026.11 or newer)
 - **System barcode scanner** (fast, no HTTPS and no camera permission needed)
@@ -100,7 +101,7 @@ The app is not in the Play Store, so Android asks during installation whether to
 
 ## Documentation
 
-Step-by-step guides for every topic: **[docs/en](docs/en/README.md)** ([Deutsch](docs/de/README.md)). Common problems: [Troubleshooting](docs/en/troubleshooting.md). Changes: [CHANGELOG](mydiet/CHANGELOG.en.md). Ideas and plans: [roadmap.md](roadmap.md) (German).
+Step-by-step guides for every topic: **[docs/en](docs/en/README.md)** ([Deutsch](docs/de/README.md)). In HAFS the **?** at the top right opens the guide for the tab you are on. Common problems: [Troubleshooting](docs/en/troubleshooting.md). Changes: [CHANGELOG](mydiet/CHANGELOG.en.md). Ideas and plans: [roadmap.md](roadmap.md) (German).
 
 ## Bring your data
 

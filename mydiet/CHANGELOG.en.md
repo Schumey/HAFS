@@ -2,6 +2,16 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.2.0
+
+### New
+- **Import a training plan:** paste a plan that Claude, ChatGPT or a coach wrote for you as JSON under *Training → Plans → Import plan* (HAFS app 0.8.0: download icon at the training plans). The exercises are matched to yours, English names and short forms such as "Bench press" or "Squat" too; anything that does not fit is created. A preview shows every match before anything is saved. Sets, rep range, rest, supersets and weekdays come along. In the app, **Copy format** copies ready-made instructions for the chat with the AI. Format: [Training](https://github.com/Schumey/HAFS/blob/main/docs/en/training.md#import-a-training-plan).
+- **Help:** the **?** at the top right opens the guide for the tab you are on (nutrition and training, German or English). In HAFS app 0.8.0 it sits in the top bar, also in gyms, training days, training plans, the workout and the plan import.
+- **Documentation:** new sections on creating training plans (by hand, template, history, AI, import), weight suggestions and help during the workout.
+
+### Changed
+- **HAFS app 0.8.0:** at the training plans, "From history" and "From template" are icons now (like AI and import), so the bar does not overflow on a phone.
+
 ## 2.1.0
 
 ### New

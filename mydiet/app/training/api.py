@@ -234,6 +234,14 @@ def c_plan_suggest(owner: str, msg: dict) -> dict:
     return suggest_plan(owner, days, minutes, goal, notes, _opt(msg, "language", str, "de"), _opt(msg, "entity_id", str, "") or None)
 
 
+def c_plan_import(owner: str, msg: dict) -> dict:
+    """A plan written elsewhere (JSON text, exercises by name). dry_run (default): only the preview with the matches."""
+    text = _req(msg, "text", str)
+    if len(text) > 100_000:
+        raise _bad("text too long")
+    return store.import_plan(owner, text, _opt(msg, "dry_run", bool, True), _text(msg, "fallback_name", 60) or "Import")
+
+
 def c_web_query(owner: str, msg: dict) -> dict:
     q = _req(msg, "q", str)
     if q not in WEB_QUERIES:
@@ -314,6 +322,7 @@ COMMANDS: dict[str, Callable[[str, dict], dict]] = {
     "hafs/intake/hint": c_intake_hint,
     "hafs/review": c_review,
     "hafs/plan/suggest": c_plan_suggest,
+    "hafs/plan/import": c_plan_import,
     "hafs/web/query": c_web_query,
     "hafs/export": c_export,
     "hafs/import/gymrun": c_import_gymrun,
@@ -323,7 +332,7 @@ COMMANDS: dict[str, Callable[[str, dict], dict]] = {
     "hafs/legacy/import": c_legacy_import,
 }
 # commands after which the entities should follow at once (AFTER_CHANGE); a push has its own hook
-CHANGING = {"hafs/pref/set", "hafs/target/set", "hafs/targets/recompute", "hafs/import/gymrun", "hafs/restore", "hafs/legacy/import"}
+CHANGING = {"hafs/pref/set", "hafs/target/set", "hafs/targets/recompute", "hafs/import/gymrun", "hafs/plan/import", "hafs/restore", "hafs/legacy/import"}
 
 
 def _read_version() -> str:
@@ -356,7 +365,7 @@ def call(owner: str, msg: Any) -> dict:
         result = handler(owner, msg)
     except ValueError as err:   # the core raises ValueError for bad records or CSV
         raise _bad(str(err)) from err
-    if msg["type"] in CHANGING and not (msg["type"] in ("hafs/import/gymrun", "hafs/restore") and msg.get("dry_run", True)):
+    if msg["type"] in CHANGING and not (msg["type"] in ("hafs/import/gymrun", "hafs/plan/import", "hafs/restore") and msg.get("dry_run", True)):
         for hook in AFTER_CHANGE:
             hook(owner)
     return result

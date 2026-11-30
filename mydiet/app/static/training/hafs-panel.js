@@ -55,6 +55,7 @@ class HafsPanel extends HTMLElement {
       this._within = Number(localStorage.getItem("hafs.within")) || 0;
     } catch { /* storage blocked: no filter */ }
     this._csv = null;
+    this._planImport = null;  // plans tab: {text, preview} while a pasted plan is checked
     this._edit = null;       // plan/gym editor state while one is open
     // Home Assistant may have set these on the plain element before the class was defined.
     for (const prop of ["narrow", "hass"]) {
@@ -239,6 +240,10 @@ class HafsPanel extends HTMLElement {
       case "legacy-check": this._legacyCheck(); break;
       case "legacy-run": this._legacyRun(); break;
       case "restore-run": this._restoreRun(); break;
+      case "plan-import-open": this._planImport = { text: this._planImport?.text || "", preview: null }; this._show(); break;
+      case "plan-import-close": this._planImport = null; this._show(); break;
+      case "plan-import-check": this._planImportCall(true); break;
+      case "plan-import-run": this._planImportCall(false); break;
     }
   }
 
@@ -785,7 +790,8 @@ class HafsPanel extends HTMLElement {
       <ul class="rows">${g.equipment.map((q) => `<li class="eq">${/^data:image\//.test(q.photo || "") ? `<img class="eqphoto" alt="" src="${esc(q.photo)}">` : ""}<span>${esc(q.name)}${q.out_of_order ? ` <em>${esc(t("out_of_order"))}</em>` : ""}</span>
         <small class="muted">${esc(stepsText(q.steps))}</small></li>`).join("") || `<li class="muted pad">${esc(t("no_equipment"))}</li>`}</ul></section>`).join("") : `<p class="muted">${esc(t("no_gyms"))}</p>`;
     return `<section class="card intro"><p>${esc(t("plans_intro_plan"))}</p><p>${esc(t("plans_intro_day"))}</p></section>
-      <div class="actions">${btn("e-new-program", t("new_program"))}${btn("e-new-routine", t("new_routine"))}</div>
+      <div class="actions">${btn("e-new-program", t("new_program"))}${btn("e-new-routine", t("new_routine"))}${btn("plan-import-open", t("plan_import"))}</div>
+      ${this._planImport ? this._planImportHtml() : ""}
       ${programs || `<p class="muted">${esc(t("no_plan"))}</p>`}${loose}
       <div class="head"><h2 class="sect">${esc(t("gyms"))}</h2>${btn("e-new-gym", t("new_gym"))}</div><div class="grid cards">${gyms}</div>`;
   }
@@ -931,6 +937,48 @@ class HafsPanel extends HTMLElement {
     }
   }
 
+  // ---- Plan import (JSON from Claude, ChatGPT, a coach; exercises by name) ---------------------------
+
+  _planImportHtml() {
+    const t = this._t, p = this._planImport;
+    const de = String(this._hass?.language || "").startsWith("de");
+    const help = `https://github.com/Schumey/HAFS/blob/main/docs/${de ? "de/training.md#trainingsplan-importieren" : "en/training.md#import-a-training-plan"}`;
+    const head = `<section class="card"><div class="head"><h2>${esc(t("plan_import"))}</h2><span class="btns"><a class="btn small" href="${esc(help)}" target="_blank" rel="noopener">${esc(t("help"))}</a>
+      <button class="btn small" data-act="plan-import-close">${esc(t("cancel"))}</button></span></div>`;
+    if (!p.preview) {
+      return `${head}<p class="hint top">${esc(t("plan_import_hint"))}</p>
+        <label class="field"><textarea id="plan-import-text" rows="10" spellcheck="false" placeholder='{"name": "…", "days": [{"name": "…", "exercises": [{"name": "…", "sets": 3, "reps": "8-12"}]}]}'>${esc(p.text)}</textarea></label>
+        <p class="actions"><button class="btn primary" data-act="plan-import-check">${esc(t("plan_import_check"))}</button></p><div id="plan-import-out"></div></section>`;
+    }
+    const plan = p.preview.plan, sum = p.preview.summary;
+    const days = plan.weekdays.length ? plan.weekdays.map((n) => new Date(2024, 0, n).toLocaleDateString(this._hass.language, { weekday: "short" })).join(", ") : t("rotation");
+    const reps = (x) => x.reps_min === x.reps_max ? `${x.sets} × ${x.reps_min}` : `${x.sets} × ${x.reps_min}–${x.reps_max}`;
+    const row = (x) => `<li><span>${esc(x.name)}${x.matched === null ? ` <em class="new">${esc(t("plan_import_new_one"))}</em>`
+      : x.matched !== x.name ? ` <small class="muted">→ ${esc(x.matched)}</small>` : ""}</span><small class="muted">${esc(reps(x))}</small></li>`;
+    return `${head}<p><strong>${esc(plan.name || t("plan_import_default"))}</strong> <span class="muted">– ${esc(days)}</span></p>
+      <p class="hint top">${esc(t("plan_import_summary", sum.matched, sum.exercises))}${sum.new.length ? ` ${esc(t("plan_import_new", sum.new.join(", ")))}` : ""}</p>
+      <div class="grid cards">${plan.days.map((d) => `<div class="routine"><h4>${esc(d.name)}</h4><ul class="planimp">${d.exercises.map(row).join("")}</ul></div>`).join("")}</div>
+      <p class="actions"><button class="btn" data-act="plan-import-open">${esc(t("plan_import_back"))}</button>
+      <button class="btn primary" data-act="plan-import-run">${esc(t("plan_import_take"))}</button></p><div id="plan-import-out"></div></section>`;
+  }
+
+  async _planImportCall(dry) {
+    const t = this._t, p = this._planImport;
+    if (!p) return;
+    const area = this.shadowRoot.getElementById("plan-import-text");
+    if (area) p.text = area.value;
+    const out = this.shadowRoot.getElementById("plan-import-out");
+    if (out) out.innerHTML = `<p class="muted">${esc(t("loading"))}</p>`;
+    try {
+      const r = await this._call({ type: "hafs/plan/import", text: p.text, dry_run: dry, fallback_name: t("plan_import_default") });
+      if (dry) { p.preview = r; } else { this._planImport = null; this._cache = {}; this._toast(t("plan_import_done")); }
+      this._show();
+    } catch (err) {
+      const box = this.shadowRoot.getElementById("plan-import-out");
+      if (box) box.innerHTML = `<p class="err">${esc(t("plan_import_failed", err?.message || err?.code || err))}</p>`;
+    }
+  }
+
   async _export() {
     try {
       const data = await this._call({ type: "hafs/export" });
@@ -1051,6 +1099,7 @@ table.sets { width: 100%; border-collapse: collapse; } .sets td { padding: 6px 4
 .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .seg button { background: none; color: var(--muted); border: 1px solid var(--line); border-radius: 16px; font: inherit; font-size: 13px; padding: 4px 12px; cursor: pointer; }
 .seg button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+a.btn { display: inline-block; text-decoration: none; }
 .btn { font: inherit; font-weight: 500; padding: 8px 18px; border-radius: var(--pill); border: 0; cursor: pointer;
   background: var(--wa-color-brand-fill-loud, var(--accent)); color: var(--wa-color-brand-on-loud, var(--accent-ink)); box-shadow: var(--ha-button-box-shadow, none); }
 .btn.ghost { background: var(--wa-color-brand-fill-quiet, none); color: var(--wa-color-brand-on-quiet, var(--accent)); padding-left: 10px; padding-right: 10px; }
@@ -1066,6 +1115,10 @@ table.sets { width: 100%; border-collapse: collapse; } .sets td { padding: 6px 4
 .chart .bar { fill: color-mix(in srgb, var(--ink) 28%, transparent); } .chart .bar.now { fill: var(--accent); } .chart .val { fill: var(--ink); font-size: 11px; font-weight: 600; }
 .notice { text-align: center; padding: 32px 16px; } .notice .btn { margin-top: 12px; }
 .ok { color: var(--ok); font-weight: 600; } .err { color: var(--warn); }
+em.new { color: var(--accent); font-style: normal; font-size: 12px; }
+.planimp { list-style: none; margin: 6px 0 0; padding: 0; } .planimp li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+.planimp li small { white-space: nowrap; } .planimp li span small { white-space: normal; display: block; }
+#plan-import-text { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; max-width: 90vw; z-index: 5; }
 /* the training half of the logo (design tokens) marks the hero card */
 .hero.board { border-left-color: var(--hafs-color-training, var(--accent)); }

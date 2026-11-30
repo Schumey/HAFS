@@ -6,6 +6,8 @@ HAFS hat zwei Bereiche: **Ernährung** (das Tagebuch, wie Du es kennst) und **Tr
 
 **Voraussetzung:** unter *Einstellungen → Bereiche* ist **Ernährung und Training** oder **Nur Training** gewählt.
 
+**Hilfe in HAFS:** Das **?** oben rechts (in der HAFS-App oben in der Leiste) öffnet die Anleitung zu dem Reiter, auf dem Du gerade bist.
+
 ## Training einschalten
 
 1. Öffne HAFS in Home Assistant und gehe auf *Einstellungen*. Die erste Karte heißt **Bereiche**.
@@ -29,8 +31,46 @@ Dieselbe Auswahl steht auch unter *Training → Einstellungen → Bereiche*. Mit
 | **Training** | Alle Workouts nach Monat, mit Sätzen und Gewichten; Workouts, die nicht alle Sätze ihres Plans geschafft haben, sind markiert |
 | **Statistik** | Verlauf je Trainingstag (Gesamtvolumen und Kraftfaktor, siehe unten), Trainingsplan, Dauer und Pausen, Trainingskalender, Sätze je Muskelgruppe mit Balance, Workouts pro Woche |
 | **Übungen** | Alle Übungen mit Suche und Filtern; je Übung Verlauf (geschätztes 1RM, Gewicht, Volumen), Rekorde, Vorschlag, Geräte |
-| **Pläne** | Trainingspläne und Trainingstage anlegen und bearbeiten, Studios mit ihren Geräten und Gewichtsstufen |
+| **Pläne** | Trainingspläne und Trainingstage anlegen, bearbeiten und importieren, Studios mit ihren Geräten und Gewichtsstufen |
 | **Einstellungen** | Bereiche, was **Heute** zeigt, Pause zwischen Sätzen, Ernährungsphase, Regeln für die Steigerung, Import, Export, Übernehmen |
+
+## Trainingspläne anlegen
+
+Ein **Trainingsplan** besteht aus Trainingstagen (z. B. „Push“, „Pull“, „Beine“), jeder Trainingstag aus Übungen mit Sätzen, Wiederholungsbereich, Pause und optional Aufwärmsätzen. HAFS schlägt beim Start immer den nächsten Trainingstag vor:
+
+- **Rotation** (ohne Wochentage): der Trainingstag nach dem zuletzt trainierten, egal an welchem Tag.
+- **Wochentage:** Kreuze genau einen Wochentag je Trainingstag an (in der Reihenfolge der Trainingstage). Dann gilt der Trainingstag des heutigen Wochentags, sonst der nächste.
+
+So entsteht ein Plan:
+
+| Weg | Wo | Was passiert |
+|---|---|---|
+| **Von Hand** | Web: *Pläne → Trainingsplan anlegen* und *Trainingstag anlegen*; App: *Training → Trainingstage → Trainingspläne* | Du wählst Name, Trainingstage, Übungen und Zahlen selbst. |
+| **Aus Vorlage** | App: *… → Trainingspläne → Aus Vorlage* | Ganzkörper (3 Tage), Ober-/Unterkörper (4 Tage) oder Push/Pull/Beine (3 Tage), gefüllt mit Deinen am meisten trainierten passenden Übungen. |
+| **Aus Verlauf** | App: *… → Trainingspläne → Aus Verlauf* | Macht aus den zuletzt benutzten Trainingstagen (auch importierten Workouts) einen Plan; Übungen, Sätze und Wiederholungen kommen aus Deinen letzten Workouts. |
+| **KI-Vorschlag** | App: *… → Trainingspläne →* Symbol mit dem Kopf | Die in Home Assistant eingerichtete KI (`ai_task`) baut einen Plan aus Deinen Übungen. Du wählst Tage pro Woche, Minuten und Wünsche und siehst erst einen Entwurf. Gesendet werden nur Übungsnamen, Muskelgruppen, Deine Wünsche und die Ernährungsphase. |
+| **Importieren** | Web: *Pläne → Plan importieren*; App: *… → Trainingspläne →* Download-Symbol | Ein Plan als JSON, z. B. von Claude oder ChatGPT, siehe [Trainingsplan importieren](#trainingsplan-importieren). |
+
+Ein Trainingstag gehört zu höchstens einem Plan. Löschst Du einen Plan, bleiben seine Trainingstage als „Trainingstage ohne Plan“ erhalten.
+
+## Gewichtsvorschläge
+
+HAFS schlägt für jede Übung das nächste Gewicht vor (doppelte Progression):
+
+- **Steigern:** Erreichen die Arbeitssätze die Obergrenze des Wiederholungsbereichs, kommt eine Gewichtsstufe dazu, und die Wiederholungen beginnen wieder unten.
+- **Halten:** Liegen die Wiederholungen im Bereich, bleibt das Gewicht; Ziel ist eine Wiederholung mehr.
+- **Senken:** Fallen die Sätze unter die Untergrenze, geht es eine Stufe zurück.
+
+Die Ernährungsphase verschiebt das: In der **Diät** muss die Obergrenze zweimal hintereinander erreicht werden, bevor es mehr wird, und schon ein schwaches Workout senkt das Gewicht. Im **Aufbau** und beim **Halten** reicht einmal Obergrenze, gesenkt wird erst nach zwei schwachen Workouts. Nach 14 Tagen Pause mit der Übung geht es eine Stufe zurück. Die Stufen kommen vom Gerät im Studio (Gewichtsblock, Scheiben, Kurzhanteln), ohne Gerät sind es 2,5 kg.
+
+Unter *Training → Einstellungen* stellst Du ein, wann gesteigert wird (alle Sätze, drei Viertel oder die Hälfte an der Obergrenze) und ob in der Diät erst ein Satz gestrichen wird, bevor das Gewicht sinkt. In der HAFS-App lässt sich das nächste Gewicht einer Übung auch einmalig von Hand setzen.
+
+## Im Workout
+
+- **Pausen-Timer:** Nach jedem Arbeitssatz läuft die Pause der Übung, sonst die Standardpause aus *Einstellungen → Pause zwischen Sätzen*. Am Ende gibt es Ton und Vibration; **+30 s** verlängert. In der HAFS-App steht die Pause auch in der Benachrichtigung, dort trägst Du den nächsten Satz ein.
+- **Supersätze:** Übungen, die im Trainingstag als *Supersatz mit Übung darüber* markiert sind, tragen einen gemeinsamen Buchstaben. Nach einem Satz geht es ohne Pause zur nächsten Übung der Gruppe; erst nach der letzten läuft die Pause.
+- **Gerät besetzt:** In der HAFS-App tauscht **Austauschen** eine Übung gegen eine andere für dieselbe Muskelgruppe; Übungen mit Gerät im aktuellen Studio stehen oben.
+- **Fertige Übungen** klappen zu einer Zeile ein, ein Tipp öffnet sie wieder.
 
 ## Verlauf je Trainingstag
 
@@ -81,6 +121,31 @@ Beispiel Hackenschmidt mit 40,8 kg Grundgewicht: Im Workout stehen und tippst Du
 ## Ernährungsphase
 
 Die vorgeschlagenen Gewichte hängen davon ab, ob Du gerade abnimmst, hältst oder zunimmst. Unter *Training → Einstellungen → Ernährungsphase* steht standardmäßig **Automatisch**: Dann gilt Dein Ziel aus *Ernährung → Einstellungen* (abnehmen = Diät, halten, zunehmen = Aufbau). Wähle eine Phase von Hand, wenn sie davon abweichen soll.
+
+## Trainingsplan importieren
+
+Einen Plan, den Dir eine KI (Claude, ChatGPT) oder ein Trainer geschrieben hat, übernimmst Du als JSON-Text:
+
+1. Öffne *Training → Pläne* und tippe auf **Plan importieren** (in der App das Download-Symbol oben bei den Trainingsplänen).
+2. Füge den Text ein. Text drumherum und Code-Blöcke stören nicht. In der App kopiert **Format kopieren** eine fertige Anleitung samt Format, die Du im Chat mit der KI einfügen kannst.
+3. Tippe auf **Prüfen**. Die Vorschau zeigt jede Übung und, welcher Deiner Übungen sie zugeordnet wurde. Erkannt werden die Namen der Übungsliste, englische Namen und übliche Kurzformen („Bankdrücken“, „Kniebeugen“, „Lat Pulldown“). Was nicht passt, wird als **neue Übung** angelegt.
+4. Tippe auf **Übernehmen**. Es entstehen ein Trainingsplan, seine Trainingstage und die neuen Übungen.
+
+```json
+{
+  "name": "Oberkörper/Unterkörper",
+  "weekdays": [1, 2, 4, 5],
+  "days": [
+    {"name": "Oberkörper A", "exercises": [
+      {"name": "Flachbankdrücken Langhantel", "sets": 4, "reps": "6-8", "rest": 150},
+      {"name": "Rudern am Seilzug (sitzend)", "sets": 3, "reps": "8-12", "superset": "A"},
+      {"name": "Facepulls", "sets": 3, "reps": "12-15", "superset": "A"}
+    ]}
+  ]
+}
+```
+
+`reps` ist eine Zahl oder ein Bereich wie `"8-12"`, `rest` die Pause in Sekunden. `weekdays` (1 = Montag) gilt nur mit genau einem Wochentag je Trainingstag, sonst wird der Plan als Rotation angelegt. Gleiche `superset`-Buchstaben bei direkt aufeinanderfolgenden Übungen ergeben einen Supersatz. Gewichte stehen nicht im Plan, die schlägt HAFS wie gewohnt vor.
 
 ## Workouts aus anderen Apps importieren
 

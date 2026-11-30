@@ -4,7 +4,9 @@ import 'app_state.dart';
 import 'ai_plan.dart';
 import 'gyms_screen.dart';
 import 'history_plan.dart';
+import 'help.dart';
 import 'l10n.dart';
+import 'plan_import.dart';
 import 'repo_gym.dart';
 import 'repo_program.dart';
 import 'templates.dart';
@@ -27,6 +29,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
 
   Future<void> _fromAi() async {
     final created = await showAiPlanDialog(context, widget.app);
+    if (created && mounted) setState(() {});
+  }
+
+  Future<void> _import() async {
+    final created = await showPlanImportDialog(context, widget.app);
     if (created && mounted) setState(() {});
   }
 
@@ -112,8 +119,10 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         title: Text(tr('programs_title')),
         actions: [
           IconButton(tooltip: tr('from_ai'), onPressed: _fromAi, icon: const Icon(Icons.psychology_alt_outlined)),
-          TextButton.icon(onPressed: _fromHistory, icon: const Icon(Icons.history), label: Text(tr('from_history'))),
-          TextButton.icon(onPressed: _fromTemplate, icon: const Icon(Icons.auto_awesome), label: Text(tr('from_template'))),
+          IconButton(tooltip: tr('import_plan'), onPressed: _import, icon: const Icon(Icons.file_download_outlined)),
+          IconButton(tooltip: tr('from_history'), onPressed: _fromHistory, icon: const Icon(Icons.history)),
+          IconButton(tooltip: tr('from_template'), onPressed: _fromTemplate, icon: const Icon(Icons.auto_awesome)),
+          const HelpButton(HelpTopic.plans),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text(tr('program_add'))),

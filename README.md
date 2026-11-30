@@ -59,7 +59,7 @@ HAFS hieß bis Version 1.x **MyDietAssistant**; Training war eine eigene Integra
 
 ## Training
 
-Unter *Einstellungen → Bereiche* kommt **Training** als zweiter Bereich dazu: Trainingspläne und -tage, Studios mit Geräten und Gewichtsstufen, Verlauf je Übung mit geschätztem 1RM, Sätze je Muskelgruppe und Gewichtsvorschläge, die Deine Ernährungsphase (Diät, Halten, Aufbau) berücksichtigen. Import aus GymRun, Strong und Hevy; Entitäten, Events und Assist für Home Assistant. Anleitung: [Training](docs/de/training.md), [Training in Home Assistant](docs/de/training-ha.md).
+Unter *Einstellungen → Bereiche* kommt **Training** als zweiter Bereich dazu: Trainingspläne und -tage, Studios mit Geräten und Gewichtsstufen, Workouts im Browser oder in der HAFS-App mit Aufwärmsätzen, Supersätzen und Pausen-Timer, Verlauf je Übung mit geschätztem 1RM und Rekorden, Statistik je Trainingstag, Trainingskalender und Balance, Sätze je Muskelgruppe und Gewichtsvorschläge, die Deine Ernährungsphase (Diät, Halten, Aufbau) berücksichtigen. Pläne von Hand, aus Vorlagen, von der KI in Home Assistant oder als **Import eines Plans von Claude oder ChatGPT**; Workouts aus GymRun, Strong und Hevy; Entitäten, Events und Assist für Home Assistant. Anleitung: [Training](docs/de/training.md), [Training in Home Assistant](docs/de/training-ha.md).
 
 <p align="center">
   <img src="docs/screenshots/de/training.png" alt="Training: nächster Trainingstag, Kennzahlen, Sätze je Muskelgruppe" width="49%">
@@ -86,6 +86,7 @@ Die Weboberfläche läuft auch in der Companion-App. Die HAFS-App bietet zusätz
 
 - **Training** nativ und offline: Workout aufzeichnen, Pausen-Timer, Benachrichtigung mit Satz-Eingabe, Abgleich mit Home Assistant
 - Umschalter **Ernährung | Training**; Ernährung im Vollbild ohne HA-Seitenleiste
+- **?** oben öffnet auf jeder Seite die passende Anleitung
 
 - Anmeldung mit einem langlebigen Zugriffstoken, auch ohne Administratorrechte (Home Assistant 2026.11 oder neuer)
 - **Barcode-Scanner des Systems** (schnell, ohne HTTPS und ohne Kamera-Berechtigung)
@@ -100,7 +101,7 @@ Die App gibt es nicht im Play Store. Android fragt deshalb bei der Installation,
 
 ## Dokumentation
 
-Schritt-für-Schritt-Anleitungen für jedes Thema: **[docs/de](docs/de/README.md)** ([English](docs/en/README.md)). Häufige Probleme: [Fehlersuche](docs/de/troubleshooting.md). Änderungen: [CHANGELOG](mydiet/CHANGELOG.md). Ideen und Pläne: [roadmap.md](roadmap.md).
+Schritt-für-Schritt-Anleitungen für jedes Thema: **[docs/de](docs/de/README.md)** ([English](docs/en/README.md)). In HAFS öffnet das **?** oben rechts die Anleitung zum Reiter, auf dem Du gerade bist. Häufige Probleme: [Fehlersuche](docs/de/troubleshooting.md). Änderungen: [CHANGELOG](mydiet/CHANGELOG.md). Ideen und Pläne: [roadmap.md](roadmap.md).
 
 ## Daten übernehmen
 

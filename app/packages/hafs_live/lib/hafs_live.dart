@@ -27,6 +27,9 @@ class HafsLive {
   static Future<void> shareImage(String path, {String text = '', String title = ''}) =>
       _channel.invokeMethod<void>('shareImage', {'path': path, 'text': text, 'title': title});
 
+  /// Opens an https link in the browser (e.g. a page of the documentation).
+  static Future<void> openUrl(String url) => _channel.invokeMethod<void>('openUrl', {'url': url});
+
   /// The action a widget button opened the app with (`nutrition`, `scan`, `add`), once; '' when there is none.
   static Future<String> takeAction() async => await _channel.invokeMethod<String>('takeAction') ?? '';
 }

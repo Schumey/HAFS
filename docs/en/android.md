@@ -36,7 +36,8 @@ The app finds HAFS in Home Assistant by itself (slug `eeb2daa3_mydiet`, `b9221a9
 
 The switch **Nutrition | Training** at the top of the bar changes between the areas; the app remembers the last one.
 
-- **Training** has the tabs **Training**, **History**, **Statistics** and **Settings** at the bottom. The cloud button syncs; without a connection you keep recording, syncing happens later.
+- **Training** has the tabs **Training**, **History**, **Statistics** and **Settings** at the bottom. The cloud button syncs; without a connection you keep recording, syncing happens later. Training days, training plans and gyms are under *Training* through the buttons **Training days** and **Gyms and equipment**; how plans are made (by hand, template, history, AI, import) is described under [Create training plans](training.md#create-training-plans).
+- **Help:** the **?** at the top opens the guide for the page you are on in the browser.
 - **Nutrition** is the interface from Home Assistant full screen, as described in the [overview](README.md). The back key goes back there. File uploads (backup, photos, tables) open Android's file picker.
 
 ## Scan a barcode

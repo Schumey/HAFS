@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.2.0
+
+### Neu
+- **Trainingsplan importieren:** Einen Plan, den Dir Claude, ChatGPT oder ein Trainer als JSON geschrieben hat, fügst Du unter *Training → Pläne → Plan importieren* ein (HAFS-App 0.8.0: Download-Symbol bei den Trainingsplänen). Die Übungen werden Deinen zugeordnet, auch englische Namen und Kurzformen wie „Bankdrücken“ oder „Kniebeugen“; was nicht passt, wird neu angelegt. Vor dem Speichern zeigt eine Vorschau jede Zuordnung. Sätze, Wiederholungsbereich, Pause, Supersätze und Wochentage kommen mit. In der App kopiert **Format kopieren** eine fertige Anleitung für den Chat mit der KI. Format: [Training](https://github.com/Schumey/HAFS/blob/main/docs/de/training.md#trainingsplan-importieren).
+- **Hilfe:** Das **?** oben rechts öffnet die Anleitung zum Reiter, auf dem Du gerade bist (Ernährung und Training, Deutsch oder Englisch). In der HAFS-App 0.8.0 steht es oben in der Leiste, auch in Studios, Trainingstagen, Trainingsplänen, im Workout und im Plan-Import.
+- **Dokumentation:** neue Abschnitte zu Trainingspläne anlegen (von Hand, Vorlage, Verlauf, KI, Import), Gewichtsvorschläge und Hilfen im Workout.
+
+### Geändert
+- **HAFS-App 0.8.0:** Bei den Trainingsplänen sind „Aus Verlauf“ und „Aus Vorlage“ jetzt Symbole (wie KI und Import), damit die Leiste auf dem Handy nicht überläuft.
+
 ## 2.1.0
 
 ### Neu

@@ -9,6 +9,7 @@ import 'exercise_picker.dart';
 import 'gyms_screen.dart';
 import 'ha_client.dart';
 import 'history_screen.dart';
+import 'help.dart';
 import 'l10n.dart';
 import 'plates.dart';
 import 'repo.dart';
@@ -496,6 +497,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       appBar: AppBar(
         title: Text(gymName == null ? tr('tab_training') : '${tr('tab_training')} · $gymName'),
         actions: [
+          const HelpButton(HelpTopic.training),
           if (gyms.length > 1)
             PopupMenuButton<String>(
               tooltip: tr('gym_label'),

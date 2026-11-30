@@ -26,6 +26,10 @@ class FakeServer implements HaConnection {
   List<Map<String, Object?>> planDays = [];
   String? planError;
   final List<Map> planRequests = [];
+  Map<String, Object?> importPreview = {};
+  /// Records the server writes when a plan import is taken (table -> records).
+  Map<String, List<Map<String, Object?>>> importRecords = {};
+  final List<Map> importRequests = [];
   final List<Map> targetSets = [];
   List<Map<String, Object?>> reviewStagnating = [];
   Set<String> rejectIds = {};
@@ -49,6 +53,18 @@ class FakeServer implements HaConnection {
         planRequests.add(payload);
         if (planError != null) throw HaException(planError!);
         return {'days': planDays};
+      case 'hafs/plan/import':
+        importRequests.add(payload);
+        if (planError != null) throw HaException(planError!);
+        if (payload['dry_run'] == false) {
+          for (final e in importRecords.entries) {
+            for (final r in e.value) {
+              put(e.key, {...r, 'owner': 'u1'});
+            }
+          }
+          return {...importPreview, 'program_id': importRecords['program']?.first['id']};
+        }
+        return importPreview;
       case 'hafs/gym/current':
         return {'zone': currentGymId == null ? null : 'zone.x', 'gym_id': currentGymId, 'gym': null};
       case 'hafs/pref/get':

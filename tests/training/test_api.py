@@ -168,3 +168,13 @@ def test_users_are_separate(user):
     a, b = user("A", feature=("training",)), user("B", feature=("training",))
     push_workout(a)
     assert ok(b, "hafs/sync/pull", limit=10000)["records"].get("workout", []) == []
+
+
+def test_plan_import(athlete):
+    text = '{"name": "PPL", "days": [{"name": "Push", "exercises": [{"name": "Bankdrücken", "sets": 4, "reps": "6-8"}, {"name": "Neue Übung"}]}]}'
+    dry = ok(athlete, "hafs/plan/import", text=text)
+    assert dry["summary"] == {"days": 1, "exercises": 2, "matched": 1, "new": ["Neue Übung"]} and "program_id" not in dry
+    done = ok(athlete, "hafs/plan/import", text=text, dry_run=False)
+    programs = ok(athlete, "hafs/sync/pull", limit=10000)["records"]["program"]
+    assert [p["id"] for p in programs] == [done["program_id"]] and programs[0]["origin"] == "import"
+    assert call(athlete, "hafs/plan/import", text="kein Plan").status_code == 400

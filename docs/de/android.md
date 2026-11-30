@@ -36,7 +36,8 @@ Die App findet HAFS in Home Assistant selbst (Kennung `eeb2daa3_mydiet`, `b9221a
 
 Oben in der Leiste wechselt der Umschalter **Ernährung | Training** zwischen den Bereichen; die App merkt sich den letzten.
 
-- **Training** hat unten die Reiter **Training**, **Verlauf**, **Statistik** und **Einstellungen**. Der Knopf mit der Wolke gleicht ab; ohne Verbindung zeichnest Du weiter auf, abgeglichen wird später.
+- **Training** hat unten die Reiter **Training**, **Verlauf**, **Statistik** und **Einstellungen**. Der Knopf mit der Wolke gleicht ab; ohne Verbindung zeichnest Du weiter auf, abgeglichen wird später. Trainingstage, Trainingspläne und Studios erreichst Du unter *Training* über die Knöpfe **Trainingstage** und **Studios und Geräte**; wie Pläne entstehen (von Hand, Vorlage, Verlauf, KI, Import), steht unter [Trainingspläne anlegen](training.md#trainingspläne-anlegen).
+- **Hilfe:** Das **?** oben öffnet die Anleitung zur Seite, auf der Du gerade bist, im Browser.
 - **Ernährung** ist die Oberfläche aus Home Assistant im Vollbild, wie in der [Übersicht](README.md) beschrieben. Die Zurück-Taste blättert dort zurück. Datei-Uploads (Sicherung, Fotos, Tabellen) öffnen die Dateiauswahl von Android.
 
 ## Barcode scannen

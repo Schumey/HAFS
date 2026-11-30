@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'exercise_picker.dart';
 import 'gyms_screen.dart';
+import 'help.dart';
 import 'l10n.dart';
 import 'programs_screen.dart';
 import 'repo_gym.dart';
@@ -37,6 +38,7 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
             icon: const Icon(Icons.autorenew),
             label: Text(tr('programs_title')),
           ),
+          const HelpButton(HelpTopic.plans),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text(tr('routine_add'))),

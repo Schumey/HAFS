@@ -12,6 +12,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'app_state.dart';
 import 'health_read.dart';
 import 'ingress.dart';
+import 'help.dart';
 import 'l10n.dart';
 import 'nutrition_bridge.dart';
 import 'nutrition_theme.dart';
@@ -49,6 +50,7 @@ class _NutritionViewState extends State<NutritionView> {
   @override
   void dispose() {
     widget.app.removeListener(_onApp);
+    widget.app.nutritionHelp = null;
     _renew?.cancel();
     super.dispose();
   }
@@ -94,6 +96,7 @@ class _NutritionViewState extends State<NutritionView> {
           scan: HafsLive.scanBarcode,
           health: (days, ask) => HealthReader().read(days, ask),
           checkUpdate: _checkUpdate,
+          openUrl: openLink,
         );
         await web.addJavaScriptChannel('HAFSBridge', onMessageReceived: (m) => _bridge!.handle(m.message));
         await web.setNavigationDelegate(NavigationDelegate(
@@ -113,6 +116,11 @@ class _NutritionViewState extends State<NutritionView> {
         final android = web.platform;
         if (android is AndroidWebViewController) await android.setOnShowFileSelector(_pickFiles);
         _web = web;
+        // the page knows which tab it shows: it opens the matching help through the bridge (openUrl)
+        widget.app.nutritionHelp = () async {
+          final handled = _ready && '${await web.runJavaScriptReturningResult('window.hafsHelp ? (window.hafsHelp(), 1) : 0')}' == '1';
+          if (!handled) await openLink(docUrl('README'));
+        };
       }
       await _setCookie(access);
       await web.loadRequest(access.url());
