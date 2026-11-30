@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.0.7
+
+### Geändert
+- **Verlauf je Trainingstag:** Importierte Workouts zählen zum Trainingstag mit demselben Namen (Groß-/Kleinschreibung egal), statt als eigener Tag daneben zu stehen. Heißen mehrere Trainingstage gleich, bleiben sie für sich. Web und HAFS-App 0.6.12.
+- **HAFS-App 0.6.12:** Der Rückblick steht ganz unten auf der Statistikseite.
+
+### Behoben
+- **Windows-Optik:** Die Kennzahlen im Verlauf je Trainingstag stehen ohne leere Kästen nebeneinander, die Beschriftung der Y-Achse wird nicht mehr abgeschnitten, und bei kurzen Zeiträumen zeigt die X-Achse Tag und Monat.
+
 ## 2.0.6
 
 ### Neu

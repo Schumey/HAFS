@@ -405,16 +405,20 @@ const niceStep = (range, ticks) => {
 // points: [{t: ms, y, label}]; returns "" when there is nothing sensible to draw.
 export const lineChart = (points, { fmtX, fmtY, ariaLabel }) => {
   if (points.length < 2) return "";
-  const W = 640, H = 240, L = 46, R = 14, T = 14, B = 28;
+  const W = 640, H = 240, R = 14, T = 14, B = 28;
   let lo = Math.min(...points.map((p) => p.y)), hi = Math.max(...points.map((p) => p.y));
   if (lo === hi) { lo -= 1; hi += 1; }
   const step = niceStep(hi - lo, 4);
   lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const yTicks = [];
+  for (let v = lo; v <= hi + step / 2; v += step) yTicks.push(v);
+  // room for the longest axis label (11px text, about 6.5px per character)
+  const L = Math.max(46, Math.ceil(Math.max(...yTicks.map((v) => String(fmtY(v)).length)) * 6.5) + 10);
   const t0 = points[0].t, t1 = points[points.length - 1].t || t0 + 1;
   const x = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R);
   const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   let grid = "";
-  for (let v = lo; v <= hi + step / 2; v += step) {
+  for (const v of yTicks) {
     grid += `<line class="gl"x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${esc(fmtY(v))}</text>`;
   }
   let xt = "";

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
@@ -210,22 +211,26 @@ def routine_trend(conn, owner, now, tz, params) -> dict:
     `volume` sums weight × reps of the working sets. `factor` compares the heaviest set of every exercise with the
     same exercise in the first workout of the day in the range (reps for exercises without weight), averaged over the
     exercises weighted by their number of sets: 1.0 = like the start, 1.1 = 10 % more. Days are grouped by the
-    routine (imported workouts without one by their name); `months` limits the range (0 = everything). Days with at
-    least one workout in the range, the most recently trained first."""
+    routine; imported workouts without one join the routine of the same name, or else form a day of their own.
+    `months` limits the range (0 = everything). Days with at least one workout in the range, the most recently
+    trained first."""
     months = int(params.get("months", 0))
     if not 0 <= months <= 120:
         raise ValueError("months must be 0 to 120")
     local = now.astimezone(tz) if tz else now
     since = (local.date() - timedelta(days=round(months * 30.44))).isoformat() if months else ""
     names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM routine WHERE owner=? AND deleted=0", (owner,))}
+    # imported workouts carry only the day's name: they join the routine of the same name, when exactly one has it
+    count = Counter(n.strip().casefold() for n in names.values())
+    by_name = {n.strip().casefold(): i for i, n in names.items() if count[n.strip().casefold()] == 1}
     days: dict[str, dict] = {}
     for r in conn.execute(
             "SELECT w.id wid, w.started_at, w.routine_id rid, w.routine_name rname, s.exercise_id ex, s.weight, s.reps "
             "FROM workout w JOIN workout_set s ON s.workout_id=w.id AND s.deleted=0 AND s.kind!='warmup' AND COALESCE(s.reps, 0) > 0 "
             "WHERE w.owner=? AND w.deleted=0 AND w.ended_at IS NOT NULL AND w.started_at >= ? "
             "AND (COALESCE(w.routine_id, '') != '' OR w.routine_name != '') ORDER BY w.started_at, s.done_at", (owner, since)):
-        key = r["rid"] or "name:" + r["rname"]
-        day = days.setdefault(key, {"id": r["rid"] or "", "name": names.get(r["rid"]) or r["rname"], "workouts": {}})
+        key = r["rid"] or by_name.get(r["rname"].strip().casefold()) or "name:" + r["rname"]
+        day = days.setdefault(key, {"id": "" if key.startswith("name:") else key, "name": names.get(key) or r["rname"], "workouts": {}})
         w = day["workouts"].setdefault(r["wid"], {"workout_id": r["wid"], "date": (r["started_at"] or "")[:10], "volume": 0.0, "sets": 0, "ex": {}})
         weight, reps = r["weight"] or 0.0, r["reps"]
         w["volume"] += weight * reps

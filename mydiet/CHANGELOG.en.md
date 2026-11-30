@@ -2,6 +2,15 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.0.7
+
+### Changed
+- **Progress per training day:** imported workouts count to the training day of the same name (case does not matter) instead of standing beside it as a day of their own. If several training days share the name, they stay apart. Web and HAFS app 0.6.12.
+- **HAFS app 0.6.12:** the review sits at the very bottom of the statistics page.
+
+### Fixed
+- **Windows look:** the figures of the progress per training day sit side by side without empty boxes, the Y axis labels are no longer cut off, and short periods show day and month on the X axis.
+
 ## 2.0.6
 
 ### New

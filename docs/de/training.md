@@ -39,7 +39,7 @@ Unter **Statistik** wählst Du einen Trainingstag (z. B. „Push“) und einen Z
 - **Gesamtvolumen:** Gewicht × Wiederholungen aller Arbeitssätze (ohne Aufwärmsätze).
 - **Kraftfaktor:** Für jede Übung zählt der schwerste Satz, verglichen mit derselben Übung im ersten Workout des Zeitraums (= 100 %). Die Werte werden über alle Sätze gemittelt, eine Übung mit 4 Sätzen zählt also doppelt so viel wie eine mit 2. 110 % heißt: im Schnitt 10 % mehr Gewicht als zu Beginn. Übungen ohne Gewicht (z. B. Klimmzüge) zählen mit ihren Wiederholungen; kommt eine Übung neu dazu, ist ihr erstes Workout ihr Startwert.
 
-Workouts ohne Trainingstag (freie Workouts) fehlen hier; importierte Workouts zählen unter ihrem Namen. Dasselbe Diagramm hat die [HAFS-App](android.md) unter **Statistik**.
+Workouts ohne Trainingstag (freie Workouts) fehlen hier; importierte Workouts zählen zum Trainingstag mit demselben Namen (Groß-/Kleinschreibung egal), gibt es keinen oder mehrere davon, stehen sie unter ihrem Namen für sich. Dasselbe Diagramm hat die [HAFS-App](android.md) unter **Statistik**.
 
 ## Aufwärmsätze
 

@@ -490,11 +490,13 @@ class HafsPanel extends HTMLElement {
     const pct = (v) => `${f.num(Math.round(v * 1000) / 10)} %`;
     const vol = ss.map((s) => ({ t: new Date(s.date).getTime(), y: s.volume, label: `${f.date(s.date)}: ${f.tonnes(s.volume)}, ${s.sets} ${t("sets")}` }));
     const fac = ss.filter((s) => s.factor != null).map((s) => ({ t: new Date(s.date).getTime(), y: s.factor * 100, label: `${f.date(s.date)}: ${pct(s.factor)}` }));
-    const x = (ms) => f.shortMonth(new Date(ms).toISOString());
-    const none = `<p class="muted">${esc(t("no_data"))}</p>`;
     const first = ss[0], last = ss[ss.length - 1];
+    // a short span gets day and month on the axis, otherwise all four labels would read the same month
+    const short = new Date(last.date) - new Date(first.date) < 120 * 86400000;
+    const x = (ms) => (short ? f.dayMonth : f.shortMonth)(new Date(ms).toISOString());
+    const none = `<p class="muted">${esc(t("no_data"))}</p>`;
     const change = (a, b) => (a > 0 ? `${b >= a ? "+" : "−"}${f.num(Math.abs(Math.round((b / a - 1) * 1000) / 10))} %` : "");
-    const facts = ss.length > 1 ? `<dl class="facts compact">
+    const facts = ss.length > 1 ? `<dl class="facts compact trio">
       <div><dt>${esc(t("sessions"))}</dt><dd>${f.int(ss.length)}</dd></div>
       <div><dt>${esc(t("trend_volume"))}</dt><dd>${esc(f.tonnes(last.volume))}</dd><small>${esc(change(first.volume, last.volume))}</small></div>
       <div><dt>${esc(t("trend_factor"))}</dt><dd>${last.factor != null ? esc(pct(last.factor)) : "–"}</dd></div></dl>` : "";
@@ -859,7 +861,7 @@ h2.sect { font-size: 18px; font-weight: 600; margin-top: 8px; }
 .fld { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
 .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } .facts.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid.one.wide { grid-template-columns: minmax(0, 1fr); }
-.facts.compact { gap: 8px; } .facts.compact > div { border: 0; background: none; padding: 4px 0; }
+.facts.compact { gap: 8px; } .facts.compact > div { border: 0; background: none; padding: 4px 0; } .facts.compact.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .facts dt { color: var(--muted); font-size: 12px; } .facts dd { font-size: 22px; font-weight: 500; line-height: 1.2; } .facts dd.small { font-size: 16px; font-weight: 500; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
 .sw { display: inline-block; width: 14px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; } .sw.fill { background: var(--accent); } .sw.avg { width: 3px; height: 14px; background: var(--ink); border-radius: 1px; }
@@ -924,6 +926,7 @@ details.fold[open] > summary { margin-bottom: 12px; }
 :host([skin=win]) .hero.board { border-left: 0; box-shadow: var(--w-etched), inset 4px 0 var(--hafs-color-training, var(--primary-color)); }
 :host([skin=win]) .kicker, :host([skin=win]) .pnum.w { color: var(--w-text); }
 :host([skin=win]) .facts > div { background: var(--w-field); border-radius: 0; box-shadow: var(--w-sunken); }
+:host([skin=win]) .facts.compact > div { background: none; box-shadow: none; }
 :host([skin=win]) .btn, :host([skin=win]) .seg button, :host([skin=win]) .ib {
   background: var(--w-face); color: var(--w-text); border: 0; border-radius: 0; box-shadow: var(--w-raised); font-weight: 400; padding: 4px 14px; }
 :host([skin=win]) .btn:active, :host([skin=win]) .seg button:active, :host([skin=win]) .seg button[aria-pressed=true] {

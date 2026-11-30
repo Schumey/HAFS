@@ -18,25 +18,37 @@ extension StatsRepo on Repo {
           ),
       ];
 
-  /// Arbeitssätze abgeschlossener Workouts mit Trainingstag seit [since], für `routineTrend`.
-  List<TrendSet> trendSets({DateTime? since}) => [
-        for (final r in local.rows(
-            'SELECT w.id wid, w.started_at, w.routine_id rid, w.routine_name rname, r.name live, s.exercise_id, s.weight, s.reps, s.kind '
-            'FROM workout w JOIN workout_set s ON s.workout_id = w.id LEFT JOIN routine r ON r.id = w.routine_id AND r.deleted = 0 '
-            "WHERE w.deleted = 0 AND s.deleted = 0 AND w.ended_at IS NOT NULL AND w.started_at >= ? "
-            "AND (COALESCE(w.routine_id, '') != '' OR w.routine_name != '') ORDER BY w.started_at",
-            [since == null ? '' : since.toIso8601String()]))
-          TrendSet(
-            workoutId: r['wid'] as String,
-            day: DateTime.parse(r['started_at'] as String),
-            routineKey: (r['rid'] as String?)?.isNotEmpty == true ? r['rid'] as String : 'name:${r['rname']}',
-            routineName: (r['live'] as String?) ?? r['rname'] as String,
-            exerciseId: r['exercise_id'] as String,
-            weight: (r['weight'] as num?)?.toDouble(),
-            reps: r['reps'] as int?,
-            kind: r['kind'] as String,
-          ),
-      ];
+  /// Arbeitssätze abgeschlossener Workouts mit Trainingstag seit [since], für `routineTrend`. Importierte Workouts ohne
+  /// routine_id zählen zum Trainingstag gleichen Namens, wenn genau einer so heißt.
+  List<TrendSet> trendSets({DateTime? since}) {
+    final names = {for (final r in local.rows('SELECT id, name FROM routine WHERE deleted = 0')) r['id'] as String: r['name'] as String};
+    String norm(String n) => n.trim().toLowerCase();
+    final count = <String, int>{};
+    for (final n in names.values) {
+      count[norm(n)] = (count[norm(n)] ?? 0) + 1;
+    }
+    final byName = {for (final e in names.entries) if (count[norm(e.value)] == 1) norm(e.value): e.key};
+    return [
+      for (final r in local.rows(
+          'SELECT w.id wid, w.started_at, w.routine_id rid, w.routine_name rname, s.exercise_id, s.weight, s.reps, s.kind '
+          'FROM workout w JOIN workout_set s ON s.workout_id = w.id '
+          "WHERE w.deleted = 0 AND s.deleted = 0 AND w.ended_at IS NOT NULL AND w.started_at >= ? "
+          "AND (COALESCE(w.routine_id, '') != '' OR w.routine_name != '') ORDER BY w.started_at",
+          [since == null ? '' : since.toIso8601String()]))
+        _trendSet(r, (r['rid'] as String?)?.isNotEmpty == true ? r['rid'] as String : byName[norm(r['rname'] as String)], names),
+    ];
+  }
+
+  TrendSet _trendSet(Map<String, Object?> r, String? routineId, Map<String, String> names) => TrendSet(
+        workoutId: r['wid'] as String,
+        day: DateTime.parse(r['started_at'] as String),
+        routineKey: routineId ?? 'name:${r['rname']}',
+        routineName: names[routineId] ?? r['rname'] as String,
+        exerciseId: r['exercise_id'] as String,
+        weight: (r['weight'] as num?)?.toDouble(),
+        reps: r['reps'] as int?,
+        kind: r['kind'] as String,
+      );
 
   /// Übungen mit mindestens einem Satz, die meistgenutzten zuerst; `lastUsed` = Beginn des letzten Workouts damit.
   List<ExerciseInfo> trainedExercises() => [

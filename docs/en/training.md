@@ -39,7 +39,7 @@ Under **Statistics** pick a training day (e.g. "Push") and a period (3 months, 1
 - **Total volume:** weight × reps of all working sets (without warm-ups).
 - **Strength factor:** for every exercise the heaviest set counts, compared with the same exercise in the first workout of the period (= 100 %). The values are averaged over all sets, so an exercise with 4 sets weighs twice as much as one with 2. 110 % means on average 10 % more weight than at the start. Exercises without weight (e.g. pull-ups) count with their reps; a newly added exercise starts at its first workout.
 
-Workouts without a training day (free workouts) are left out; imported workouts count under their name. The [HAFS app](android.md) has the same chart under **Statistics**.
+Workouts without a training day (free workouts) are left out; imported workouts count to the training day of the same name (case does not matter); if there is none or more than one, they stand on their own under their name. The [HAFS app](android.md) has the same chart under **Statistics**.
 
 ## Warm-up sets
 

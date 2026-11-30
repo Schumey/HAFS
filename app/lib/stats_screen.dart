@@ -68,7 +68,6 @@ class _StatsTabState extends State<StatsTab> {
       key: const PageStorageKey('stats-list'),
       padding: const EdgeInsets.all(16),
       children: [
-        ReviewCard(app: app),
         Text(tr('stats_workouts_week'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         BarChart(bars: [for (final w in weeks) ('${w.$1.day}.${w.$1.month}.', w.$2)]),
@@ -117,6 +116,8 @@ class _StatsTabState extends State<StatsTab> {
           ),
         if (_showOlder)
           for (final e in older) exerciseTile(e),
+        const SizedBox(height: 24),
+        ReviewCard(app: app),
       ],
     );
   }

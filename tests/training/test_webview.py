@@ -287,3 +287,18 @@ def test_routine_trend_volume_and_strength_factor_per_training_day(conn):
     # the range moves the start: only the November workout, which is then its own baseline
     r = run(conn, "routine_trend", months=1)
     assert [s["factor"] for s in next(d for d in r["routines"] if d["id"] == "r1")["sessions"]] == [1.0]
+
+
+def test_routine_trend_imported_workouts_join_the_routine_of_the_same_name(conn):
+    sync.push(conn, OWNER, {"routine": [{"id": "r1", "name": "Pull", "position": 0, "updated_at": T},
+                                        {"id": "r2", "name": "Beine", "position": 1, "updated_at": T},
+                                        {"id": "r3", "name": "Beine", "position": 2, "updated_at": T}]})
+    for wid, d, rid, name in [("w1", "2026-09-01", None, "pull "), ("w2", "2026-11-01", "r1", "Pull"), ("w3", "2026-11-02", None, "Beine")]:
+        sync.push(conn, OWNER, {"workout": [{"id": wid, "started_at": f"{d}T10:00:00", "ended_at": f"{d}T11:00:00", "routine_id": rid,
+                                             "routine_name": name, "updated_at": T}],
+                                "workout_set": [{"id": wid + "-1", "workout_id": wid, "exercise_id": "row", "set_no": 1, "weight": 50,
+                                                 "reps": 10, "kind": "work", "done_at": f"{d}T10:01:00", "updated_at": T}]})
+    r = run(conn, "routine_trend")["routines"]
+    pull = next(d for d in r if d["id"] == "r1")
+    assert [s["workout_id"] for s in pull["sessions"]] == ["w1", "w2"]   # the imported "pull " counts to the routine
+    assert next(d for d in r if d["name"] == "Beine")["id"] == ""       # two routines share the name: it stays apart

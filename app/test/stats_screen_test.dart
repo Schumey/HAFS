@@ -194,5 +194,11 @@ void main() {
     // three months back from 10 Nov still holds both workouts; a range without them shows the hint
     final points = app.repo!.trendSets(since: DateTime(2026, 11, 1));
     expect(points.single.routineName, 'Push A');
+    // an imported workout without routine id joins the routine of the same name
+    final r = Repo(app.local!, clock: () => DateTime(2026, 9, 1, 18));
+    final id = r.startWorkout(routineName: ' push a');
+    r.addSet(workoutId: id, exerciseId: 'bench', weight: 55, reps: 8);
+    r.finishWorkout(id);
+    expect(app.repo!.trendSets().map((s) => s.routineKey).toSet(), {'r1'});
   });
 }
