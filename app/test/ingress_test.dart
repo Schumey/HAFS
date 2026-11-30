@@ -192,6 +192,6 @@ void main() {
     expect(c2, same(legacy2));
     // no integration either: the HA app's own message
     await expectLater(connectTraining(address, 't', opener: IngressOpener(ws: (a, t) async => FakeWs()), ws: (a, t) async => FakeWs()),
-        throwsA(isA<HaException>().having((e) => e.code, 'code', 'not_enabled')));
+        throwsA(isA<HaException>().having((e) => e.code, 'code', 'not_enabled').having((e) => e.message, 'message', 'Training ist aus')));
   });
 }

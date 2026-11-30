@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.2.2
+
+### Behoben
+- **HAFS-App meldete „Unbekannter Fehler“** ([#12](https://github.com/Schumey/HAFS/issues/12)): War Training für den Home-Assistant-Benutzer aus, dem die Anfrage der App zugeordnet wird (meist ein Token eines anderen Benutzers als in der Weboberfläche), lehnte HAFS mit 403 ab und die App zeigte nur „Unbekannter Fehler“. Die Meldung nennt jetzt den Benutzer (Name und ID) und sagt, was zu tun ist; kommt keine Benutzer-ID von Home Assistant an, steht auch das darin. Im Protokoll steht dazu `[training] refused … training off for …`. Die HAFS-App 0.8.1 zeigt diese Meldung an.
+
 ## 2.2.1
 
 ### Behoben

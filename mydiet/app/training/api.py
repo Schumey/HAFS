@@ -391,9 +391,26 @@ _extras.RESTORE_HOOKS.append(_restore)
 _extras.HOOK_PARTS.append("training")
 
 
+def _not_enabled_message(user_id: str | None, name: str | None) -> str:
+    """Says which Home Assistant user the request belongs to: training is switched on per user, and an app token of
+    another user (or a session without a user) is the usual reason the Android app is refused."""
+    if not user_id:
+        return ("Training ist aus: Home Assistant hat keinen Benutzer mitgeschickt (X-Remote-User-Id fehlt), "
+                "die Anfrage zählt deshalb zum Benutzer „default“")
+    who = f"{name} ({user_id})" if name and name != user_id else user_id
+    return (f"Training ist für den Home-Assistant-Benutzer {who} aus: als dieser Benutzer in HAFS unter "
+            "Einstellungen → Bereiche einschalten, oder einen Token des Benutzers verwenden, für den Training an ist")
+
+
 @app.post("/api/training/call")
-def training_call(msg: Any = Body(...), x_remote_user_id: str | None = Header(None)):
+def training_call(msg: Any = Body(...), x_remote_user_id: str | None = Header(None),
+                  x_remote_user_display_name: str | None = Header(None)):
     try:
         return call(user_from(x_remote_user_id), msg)
     except CallError as err:
-        return JSONResponse({"code": err.code, "message": str(err)}, status_code=err.status)
+        message = str(err)
+        if err.code == "not_enabled":
+            message = _not_enabled_message(x_remote_user_id, x_remote_user_display_name)
+            print(f"[training] refused {msg.get('type') if isinstance(msg, dict) else '?'}: training off for "
+                  f"{x_remote_user_id or 'default (no X-Remote-User-Id)'}", flush=True)
+        return JSONResponse({"code": err.code, "message": message}, status_code=err.status)

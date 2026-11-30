@@ -44,6 +44,15 @@ def test_feature_off_is_refused(user):
     c = user("Ohne")
     r = call(c, "hafs/info")
     assert r.status_code == 403 and r.json()["code"] == "not_enabled"
+    assert "Ohne" in r.json()["message"] and c.uid in r.json()["message"]   # names the user it was refused for
+
+
+def test_feature_off_without_user_says_so(user):
+    c = user("Ohne Kopf")
+    del c.headers["X-Remote-User-Id"]
+    r = call(c, "hafs/info")
+    assert r.status_code == 403 and r.json()["code"] == "not_enabled"
+    assert "X-Remote-User-Id" in r.json()["message"] and "default" in r.json()["message"]
 
 
 def test_areas_setting(user):

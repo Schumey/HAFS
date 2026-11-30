@@ -60,16 +60,30 @@ class IngressOpener {
   String? _slug; // the slug that worked last
   final Set<String> _skip = {}; // apps without training (an older MyDietAssistant 1.x under that slug)
   final Map<String, bool> _hafs = {}; // slugs known to be HAFS 2, with "training on"
+  final Map<String, String> _off = {}; // the HA app's message why training is off (names the HA user it saw)
 
-  /// The app under [slug] answered as HAFS 2 (see [openHafsApp]); [training] is false while training is off there.
-  void verified(String slug, {required bool training}) => _hafs[slug] = training;
+  /// The app under [slug] answered as HAFS 2 (see [openHafsApp]); [training] is false while training is off there,
+  /// [message] is then the HA app's own explanation.
+  void verified(String slug, {required bool training, String? message}) {
+    _hafs[slug] = training;
+    if (!training && message != null && message.isNotEmpty) {
+      _off[slug] = message;
+    } else {
+      _off.remove(slug);
+    }
+  }
+
   bool isHafs(String slug) => _hafs.containsKey(slug);
   bool trainingOn(String slug) => _hafs[slug] ?? false;
+
+  /// Why training is off in the app under [slug], for the user (the HA app's message, else a general hint).
+  String trainingOffMessage(String slug) => _off[slug] ?? tr('err_training_off');
 
   /// The app under [slug] has no training endpoint: look further next time.
   void skip(String slug) {
     _skip.add(slug);
     _hafs.remove(slug);
+    _off.remove(slug);
     if (_slug == slug) _slug = null;
     _cache.removeWhere((_, a) => a.slug == slug);
   }
@@ -197,7 +211,7 @@ Future<HaConnection> connectTraining(String address, String token, {required Ing
   }
   if (!opener.trainingOn(access.slug)) {
     // training still off in the HA app: the integration may still have it
-    return _legacyOr(legacy, address, token, HaException(tr('err_unknown'), code: 'not_enabled'));
+    return _legacyOr(legacy, address, token, HaException(opener.trainingOffMessage(access.slug), code: 'not_enabled'));
   }
   return IngressConnection(opener, address, token, access, client: client);
 }
@@ -220,7 +234,7 @@ Future<IngressAccess> openHafsApp(IngressOpener opener, String address, String t
         continue;
       }
       if (e.code != 'not_enabled') rethrow;
-      opener.verified(access.slug, training: false);
+      opener.verified(access.slug, training: false, message: e.message);
       return connection.access;
     } finally {
       await connection.close();
