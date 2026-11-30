@@ -7,6 +7,8 @@ import 'attachments.dart';
 import 'l10n.dart';
 import 'repo.dart';
 import 'repo_edit.dart';
+import 'repo_stats.dart';
+import 'stats.dart';
 import 'steps.dart';
 
 String workoutSummaryLine(WorkoutSummary s) {
@@ -28,6 +30,26 @@ String setLine(SetRow s, {String? durationFor, double hidden = 0}) {
   final mark = switch (s.kind) { 'warmup' => ' (${tr('kind_warmup')})', 'drop' => ' (${tr('kind_drop')})', _ => '' };
   final att = s.attachment.isEmpty ? '' : ' · ${attachmentLabel(s.attachment)}';
   return '$body$mark$att${s.note.isEmpty ? '' : ' · ${s.note}'}';
+}
+
+/// Kleines rotes Schild „10/12 Sätze“, wenn ein Workout nicht alle Sätze seines Plans geschafft hat.
+class OpenSetsBadge extends StatelessWidget {
+  const OpenSetsBadge(this.completion, {super.key});
+
+  final Completion completion;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.error;
+    return Tooltip(
+      message: [for (final m in completion.missing) tr('missing_row', [m.$1, m.$2, m.$3])].join('\n'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+        child: Text(tr('open_sets', [completion.done, completion.planned]), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
 }
 
 class HistoryTab extends StatefulWidget {
@@ -53,6 +75,7 @@ class _HistoryTabState extends State<HistoryTab> {
     if (items.isEmpty) return Center(child: Text(tr('history_empty')));
     final more = !_calendar && items.length > _limit;
     final shown = more ? items.sublist(0, _limit) : items;
+    final done = _calendar ? const <String, Completion>{} : widget.app.repo!.completion([for (final s in shown) s.id]);
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -77,10 +100,14 @@ class _HistoryTabState extends State<HistoryTab> {
                     return TextButton(onPressed: () => setState(() => _limit += _page * 2), child: Text(tr('history_more')));
                   }
                   final s = shown[i];
+                  final c = done[s.id];
                   return ListTile(
                     title: Text(L10n.dayLabel(s.startedAt)),
                     subtitle: Text(workoutSummaryLine(s)),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (c != null && c.short) OpenSetsBadge(c),
+                      const Icon(Icons.chevron_right),
+                    ]),
                     onTap: () => _open(s),
                   );
                 },
@@ -158,6 +185,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     final detail = repo.workoutDetail(widget.summary.id);
     final theme = Theme.of(context);
     final note = repo.workoutNote(widget.summary.id);
+    final plan = repo.completion([widget.summary.id])[widget.summary.id];
     return Scaffold(
       appBar: AppBar(
         title: Text(L10n.dayLabel(widget.summary.startedAt)),
@@ -193,6 +221,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         children: [
           Text(workoutSummaryLine(widget.summary), style: theme.textTheme.bodyMedium),
           const SizedBox(height: 8),
+          if (plan != null && plan.short)
+            Card(
+              key: const Key('missing-sets'),
+              color: theme.colorScheme.errorContainer.withValues(alpha: 0.5),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${tr('missing_title')} · ${tr('open_sets', [plan.done, plan.planned])}', style: theme.textTheme.titleSmall),
+                  for (final m in plan.missing) Text(tr('missing_row', [m.$1, m.$2, m.$3])),
+                ]),
+              ),
+            ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.notes),

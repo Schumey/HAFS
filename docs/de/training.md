@@ -26,8 +26,8 @@ Dieselbe Auswahl steht auch unter *Training → Einstellungen → Bereiche*. Mit
 | Reiter | Inhalt |
 |---|---|
 | **Heute** | **Workout starten** (Trainingstag oder freies Workout, Sätze mit Gewicht und Wiederholungen eintragen, beenden), nächster Trainingstag mit den vorgeschlagenen Gewichten, Kennzahlen der Woche, Sätze je Muskelgruppe, Rückblick, letzte Workouts |
-| **Training** | Alle Workouts nach Monat, mit Sätzen und Gewichten |
-| **Statistik** | Verlauf je Trainingstag (Gesamtvolumen und Kraftfaktor, siehe unten), Sätze je Muskelgruppe über mehrere Wochen, Workouts pro Woche |
+| **Training** | Alle Workouts nach Monat, mit Sätzen und Gewichten; Workouts, die nicht alle Sätze ihres Plans geschafft haben, sind markiert |
+| **Statistik** | Verlauf je Trainingstag (Gesamtvolumen und Kraftfaktor, siehe unten), Trainingsplan, Dauer und Pausen, Trainingskalender, Sätze je Muskelgruppe mit Balance, Workouts pro Woche |
 | **Übungen** | Alle Übungen mit Suche und Filtern; je Übung Verlauf (geschätztes 1RM, Gewicht, Volumen), Rekorde, Vorschlag, Geräte |
 | **Pläne** | Trainingspläne und Trainingstage anlegen und bearbeiten, Studios mit ihren Geräten und Gewichtsstufen |
 | **Einstellungen** | Bereiche, was **Heute** zeigt, Pause zwischen Sätzen, Ernährungsphase, Regeln für die Steigerung, Import, Export, Übernehmen |
@@ -40,6 +40,27 @@ Unter **Statistik** wählst Du einen Trainingstag (z. B. „Push“) und einen Z
 - **Kraftfaktor:** Für jede Übung zählt der schwerste Satz, verglichen mit derselben Übung im ersten Workout des Zeitraums (= 100 %). Die Werte werden über alle Sätze gemittelt, eine Übung mit 4 Sätzen zählt also doppelt so viel wie eine mit 2. 110 % heißt: im Schnitt 10 % mehr Gewicht als zu Beginn. Übungen ohne Gewicht (z. B. Klimmzüge) zählen mit ihren Wiederholungen; kommt eine Übung neu dazu, ist ihr erstes Workout ihr Startwert.
 
 Workouts ohne Trainingstag (freie Workouts) fehlen hier; importierte Workouts zählen zum Trainingstag mit demselben Namen (Groß-/Kleinschreibung egal), gibt es keinen oder mehrere davon, stehen sie unter ihrem Namen für sich. Dasselbe Diagramm hat die [HAFS-App](android.md) unter **Statistik**.
+
+Fährst Du mit der Maus über ein Diagramm (in der App: antippen oder darüberwischen), zeigt es das Workout mit Datum, Wert und Sätzen. Außerdem:
+
+- **Rekorde** sind gelb markiert: Eine Übung hat ihren schwersten Satz aller früheren Workouts übertroffen (ohne Gewicht: die meisten Wiederholungen).
+- **Rot umrandet** sind Workouts, die nicht alle Sätze ihres Plans geschafft haben (siehe [Nicht ganz nach Plan](#nicht-ganz-nach-plan)).
+- **Der Hintergrund** zeigt die Ernährungsphase des Workouts: Diät rot, Halten grün, Masse blau. So siehst Du, ob Du die Kraft in einer Diät gehalten hast.
+
+Unter den Diagrammen steht jede Übung des Trainingstags mit dem schwersten Satz im ersten und im letzten Workout des Zeitraums und ihrem Anteil am Kraftfaktor. Kam bei einer Übung in den letzten 4 oder mehr Workouts dieses Trainingstags kein neuer Bestwert, ist sie rot markiert („seit 5 Workouts kein Bestwert“). Dann hilft oft eine leichtere Woche, eine andere Wiederholungszahl oder eine Variante der Übung.
+
+## Nicht ganz nach Plan
+
+Ein Workout mit Trainingstag zählt gegen dessen Plan, wie er heute ist: Je Übung zählen die Arbeitssätze bis zur geplanten Zahl. Fehlt etwas, zeigt **Training** ein rotes Schild wie „7/9 Sätze“; im Workout steht, welche Übung wie viele Sätze zu wenig hatte. Importierte Workouts ohne Verbindung zum Plan werden nicht bewertet.
+
+## Weitere Statistiken
+
+- **Trainingsplan:** je Plan die Workouts im Zeitraum, Workouts pro Woche (mit Rhythmus gegenüber dessen Tagen) und **Plan erfüllt**, der Anteil der geplanten Sätze, die gemacht wurden. Darunter dasselbe je Trainingstag.
+- **Dauer & Pausen:** Durchschnitt der letzten 10 Workouts und die echte Pause zwischen zwei Sätzen (Median der Abstände von 10 Sekunden bis 15 Minuten) gegenüber der eingestellten Pause. Das Diagramm zeigt die Länge jedes Workouts.
+- **Trainingskalender:** die letzten 53 Wochen Tag für Tag, dazu die aktuelle und die längste Serie von Wochen mit mindestens einem Workout.
+- **Balance:** Sätze pro Woche für Drücken (Brust, Schultern, Trizeps) gegen Ziehen (Latissimus, oberer Rücken, hintere Schulter, Bizeps, Trapez) und Oberkörper gegen Beine, im Schnitt der Wochen, die bei den Muskelgruppen gewählt sind. Rot wird es ab 1,5 : 1 in eine Richtung.
+
+In der [HAFS-App](android.md) teilst Du die Rekorde einer Übung als Bild: Übung öffnen, oben auf **Teilen**.
 
 ## Aufwärmsätze
 

@@ -27,7 +27,7 @@ The same choice is under *Training → Settings → Areas*. With **Nutrition onl
 |---|---|
 | **Today** | **Start workout** (a training day or a free workout, log sets with weight and reps, finish), next training day with the suggested weights, figures of the week, sets per muscle group, review, recent workouts |
 | **Training** | All workouts by month with sets and weights |
-| **Statistics** | Progress per training day (total volume and strength factor, see below), sets per muscle group over several weeks, workouts per week |
+| **Statistics** | Progress per training day (total volume and strength factor, see below), training plan, duration and rest, training calendar, sets per muscle group with balance, workouts per week |
 | **Exercises** | All exercises with search and filters; per exercise its history (estimated 1RM, weight, volume), records, suggestion, equipment |
 | **Plans** | Create and edit training plans and training days, gyms with their equipment and weight steps |
 | **Settings** | What **Today** shows, rest between sets, nutrition phase, rules for progression, import, export, take over |
@@ -40,6 +40,27 @@ Under **Statistics** pick a training day (e.g. "Push") and a period (3 months, 1
 - **Strength factor:** for every exercise the heaviest set counts, compared with the same exercise in the first workout of the period (= 100 %). The values are averaged over all sets, so an exercise with 4 sets weighs twice as much as one with 2. 110 % means on average 10 % more weight than at the start. Exercises without weight (e.g. pull-ups) count with their reps; a newly added exercise starts at its first workout.
 
 Workouts without a training day (free workouts) are left out; imported workouts count to the training day of the same name (case does not matter); if there is none or more than one, they stand on their own under their name. The [HAFS app](android.md) has the same chart under **Statistics**.
+
+Hover over a chart (in the app: tap or swipe across it) to see the workout with its date, value and sets. Also:
+
+- **Records** are yellow: an exercise beat its heaviest set of all earlier workouts (without weight: the most reps).
+- **Red rings** mark workouts that did not do all the sets of their plan (see [Not quite as planned](#not-quite-as-planned)).
+- **The background** shows the nutrition phase of the workout: cut red, maintain green, bulk blue. So you see whether you kept your strength during a cut.
+
+Below the charts every exercise of the training day is listed with its heaviest set in the first and in the last workout of the period and its share of the strength factor. An exercise without a new best in its last 4 or more workouts of this training day is marked red ("no new best for 5 workouts"). A lighter week, a different rep range or a variation of the exercise often helps then.
+
+## Not quite as planned
+
+A workout with a training day counts against that day's plan as it is now: per exercise the working sets count up to the planned number. When something is missing, **Training** shows a red badge like "7/9 sets"; the workout lists which exercise had how many sets too few. Imported workouts without a link to the plan are not rated.
+
+## More statistics
+
+- **Training plan:** per plan the workouts in the period, workouts per week (with a rhythm against its days) and **Plan done**, the share of the planned sets that were done. Below the same per training day.
+- **Duration & rest:** average of the last 10 workouts and the actual rest between two sets (median of the gaps of 10 seconds to 15 minutes) against the rest setting. The chart shows the length of every workout.
+- **Training calendar:** the last 53 weeks day by day, with the current and the longest streak of weeks with at least one workout.
+- **Balance:** sets per week for push (chest, shoulders, triceps) against pull (lats, upper back, rear delts, biceps, traps) and upper body against legs, averaged over the weeks chosen for the muscle groups. It turns red from 1.5 : 1 one way.
+
+In the [HAFS app](android.md) you share the records of an exercise as a picture: open the exercise, then **Share** at the top.
 
 ## Warm-up sets
 

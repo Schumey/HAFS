@@ -26,6 +26,20 @@ export const STRINGS = {
     trend_title: "Verlauf je Trainingstag", trend_day: "Trainingstag", trend_volume: "Gesamtvolumen", trend_factor: "Kraftfaktor",
     trend_none: "Noch keine abgeschlossenen Workouts mit Trainingstag in diesem Zeitraum.",
     trend_hint: "Gesamtvolumen: Gewicht × Wiederholungen aller Arbeitssätze. Kraftfaktor: der schwerste Satz jeder Übung im Vergleich zum ersten Workout des Zeitraums (100 %), gemittelt über alle Sätze; Übungen ohne Gewicht zählen mit ihren Wiederholungen.",
+    trend_ex_title: "Übungen des Trainingstags", trend_ex_change: "Erstes → letztes Workout", exercise: "Übung", reps_short: "Wdh.",
+    trend_ex_hint: "Die Tabelle zeigt je Übung den schwersten Satz im ersten und im letzten Workout des Zeitraums. Markiert sind Übungen ohne neuen Bestwert in den letzten {0} oder mehr Workouts dieses Trainingstags.",
+    stalled: "seit {0} Workouts kein Bestwert", stalled_hint: "Vielleicht Zeit für eine leichtere Woche, andere Wiederholungszahlen oder eine Variante der Übung.",
+    tip_record: "Neuer Rekord", legend_record: "Rekord", legend_open: "Plan nicht ganz geschafft",
+    open_sets: "{0}/{1} Sätze", missing_title: "Nicht ganz nach Plan", missing_row: "{0}: {1} von {2} Sätzen",
+    plan_title: "Trainingsplan", plan_none: "Noch kein Trainingsplan mit Trainingstagen.", plan_program: "Plan", plan_per_week: "Pro Woche",
+    plan_completion: "Plan erfüllt", plan_complete_tip: "{0} von {1} Workouts komplett",
+    plan_hint: "Plan erfüllt: Anteil der geplanten Sätze, die gemacht wurden (nach dem Plan, wie er heute ist). Importierte Workouts zählen bei den Workouts mit, beim Plan nicht. Pro Woche: Workouts im Zeitraum gegenüber den Tagen des Rhythmus.",
+    dur_title: "Dauer & Pausen", dur_avg: "Ø Dauer", dur_rest: "Ø Pause", dur_setting: "Eingestellte Pause", dur_rest_tip: "Pause {0}",
+    dur_hint: "Durchschnitt der letzten 10 Workouts. Pause: Median der Abstände zwischen zwei Sätzen (10 Sekunden bis 15 Minuten).",
+    cal_title: "Trainingskalender", cal_year: "Workouts im Jahr", cal_current: "Aktuelle Serie", cal_longest: "Längste Serie",
+    cal_tip: "{0} Workout(s)", cal_none: "kein Workout", cal_hint: "Serie: Wochen in Folge mit mindestens einem Workout. Die laufende Woche zählt, sobald sie eins hat.",
+    balance_title: "Balance", balance_push_pull: "Drücken : Ziehen", balance_upper_lower: "Oberkörper : Beine", sets_per_week: "Sätze pro Woche",
+    balance_hint: "Sätze pro Woche im Schnitt der letzten {0} Wochen. Rot: mehr als 1,5 : 1 in eine Richtung.",
     sets_by_muscle: "Sätze je Muskelgruppe", this_week: "Diese Woche", average: "Ø {0} Wochen", no_sets: "In diesem Zeitraum noch keine Sätze.",
     muscle_hint: "Hauptmuskeln zählen voll, Nebenmuskeln halb, Aufwärmsätze nicht.",
     recent: "Zuletzt", workouts_per_week: "Workouts pro Woche", weeks_n: "{0} Wochen", weeks_n_short: "{0} Wo.",
@@ -203,6 +217,20 @@ export const STRINGS = {
     trend_title: "Progress per training day", trend_day: "Training day", trend_volume: "Total volume", trend_factor: "Strength factor",
     trend_none: "No finished workouts with a training day in this period yet.",
     trend_hint: "Total volume: weight × reps of all working sets. Strength factor: the heaviest set of every exercise compared with the first workout of the period (100 %), averaged over all sets; exercises without weight count with their reps.",
+    trend_ex_title: "Exercises of the training day", trend_ex_change: "First → last workout", exercise: "Exercise", reps_short: "reps",
+    trend_ex_hint: "The table shows the heaviest set of every exercise in the first and in the last workout of the period. Marked: exercises without a new best in their last {0} or more workouts of this training day.",
+    stalled: "no new best for {0} workouts", stalled_hint: "Maybe time for a lighter week, a different rep range or a variation of the exercise.",
+    tip_record: "New record", legend_record: "Record", legend_open: "Plan not quite done",
+    open_sets: "{0}/{1} sets", missing_title: "Not quite as planned", missing_row: "{0}: {1} of {2} sets",
+    plan_title: "Training plan", plan_none: "No training plan with training days yet.", plan_program: "Plan", plan_per_week: "Per week",
+    plan_completion: "Plan done", plan_complete_tip: "{0} of {1} workouts complete",
+    plan_hint: "Plan done: share of the planned sets that were done (by the plan as it is now). Imported workouts count among the workouts but not for the plan. Per week: workouts in the period against the days of the rhythm.",
+    dur_title: "Duration & rest", dur_avg: "Avg. duration", dur_rest: "Avg. rest", dur_setting: "Rest setting", dur_rest_tip: "rest {0}",
+    dur_hint: "Average of the last 10 workouts. Rest: median of the gaps between two sets (10 seconds to 15 minutes).",
+    cal_title: "Training calendar", cal_year: "Workouts this year", cal_current: "Current streak", cal_longest: "Longest streak",
+    cal_tip: "{0} workout(s)", cal_none: "no workout", cal_hint: "Streak: weeks in a row with at least one workout. The running week counts once it has one.",
+    balance_title: "Balance", balance_push_pull: "Push : pull", balance_upper_lower: "Upper body : legs", sets_per_week: "sets per week",
+    balance_hint: "Sets per week on average over the last {0} weeks. Red: more than 1.5 : 1 one way.",
     sets_by_muscle: "Sets per muscle group", this_week: "This week", average: "Avg {0} weeks", no_sets: "No sets in this period yet.",
     muscle_hint: "Primary muscles count fully, secondary muscles half, warm-up sets not at all.",
     recent: "Recent", workouts_per_week: "Workouts per week", weeks_n: "{0} weeks", weeks_n_short: "{0} wk",
@@ -402,8 +430,10 @@ const niceStep = (range, ticks) => {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
 };
 
-// points: [{t: ms, y, label}]; returns "" when there is nothing sensible to draw.
-export const lineChart = (points, { fmtX, fmtY, ariaLabel }) => {
+// points: [{t: ms, y, label, cls?}] (cls "rec" = record, "open" = plan not done); bands: [{t0, t1, cls}] shaded behind
+// (e.g. the nutrition phase). Every point gets a hover area with `data-tip` (the panel shows it as a tooltip).
+// Returns "" when there is nothing sensible to draw.
+export const lineChart = (points, { fmtX, fmtY, ariaLabel, bands = [] }) => {
   if (points.length < 2) return "";
   const W = 640, H = 240, R = 14, T = 14, B = 28;
   let lo = Math.min(...points.map((p) => p.y)), hi = Math.max(...points.map((p) => p.y));
@@ -417,9 +447,13 @@ export const lineChart = (points, { fmtX, fmtY, ariaLabel }) => {
   const t0 = points[0].t, t1 = points[points.length - 1].t || t0 + 1;
   const x = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R);
   const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const shade = bands.map((b) => {
+    const a = Math.max(L, x(b.t0)), z = Math.min(W - R, x(b.t1));
+    return z > a ? `<rect class="band ${esc(b.cls)}" x="${a.toFixed(1)}" y="${T}" width="${(z - a).toFixed(1)}" height="${H - T - B}"/>` : "";
+  }).join("");
   let grid = "";
   for (const v of yTicks) {
-    grid += `<line class="gl"x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${esc(fmtY(v))}</text>`;
+    grid += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${esc(fmtY(v))}</text>`;
   }
   let xt = "";
   for (let i = 0; i < 4; i++) {
@@ -427,11 +461,18 @@ export const lineChart = (points, { fmtX, fmtY, ariaLabel }) => {
     xt += `<text class="tick" x="${x(t)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === 3 ? "end" : "middle"}">${esc(fmtX(t))}</text>`;
   }
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.y).toFixed(1)}`).join("");
-  const dots = points.length <= 80 ? points.map((p) => `<circle class="pt" cx="${x(p.t).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="3.2"><title>${esc(p.label)}</title></circle>`).join("") : "";
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaLabel)}">${grid}${xt}<path class="ln" d="${path}"/>${dots}</svg>`;
+  const dot = (p) => `<circle class="pt${p.cls ? " " + esc(p.cls) : ""}" cx="${x(p.t).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="${p.cls ? 4.5 : 3.2}"/>`;
+  const dots = points.filter((p, i, all) => all.length <= 80 || p.cls).map(dot).join("");
+  const hits = points.map((p, i) => {
+    const px = x(p.t);
+    const a = i ? (x(points[i - 1].t) + px) / 2 : L, z = i < points.length - 1 ? (px + x(points[i + 1].t)) / 2 : W - R;
+    return `<g class="hit" data-tip="${esc(p.label)}"><rect x="${a.toFixed(1)}" y="${T}" width="${Math.max(1, z - a).toFixed(1)}" height="${H - T - B}"/>`
+      + `<line class="guide" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${T}" y2="${H - B}"/><circle class="focus" cx="${px.toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="5"/></g>`;
+  }).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaLabel)}">${shade}${grid}${xt}<path class="ln" d="${path}"/>${dots}${hits}</svg>`;
 };
 
-// values: [{label, value}]; the last bar is the running period and gets the accent.
+// values: [{label, value, short}]; the last bar is the running period and gets the accent. Hovering a bar shows its label.
 export const barChart = (values, { ariaLabel }) => {
   const W = 640, H = 150, T = 18, B = 22, gap = 6;
   const max = Math.max(1, ...values.map((v) => v.value));
@@ -439,9 +480,27 @@ export const barChart = (values, { ariaLabel }) => {
   const bars = values.map((v, i) => {
     const h = (v.value / max) * (H - T - B);
     const x = i * (bw + gap), cls = i === values.length - 1 ? "bar now" : "bar";
-    return `<rect class="${cls}" x="${x.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, v.value ? 2 : 0).toFixed(1)}" rx="3"><title>${esc(v.label)}: ${v.value}</title></rect>`
+    return `<g class="hit" data-tip="${esc(v.label)}: ${v.value}"><rect class="${cls}" x="${x.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, v.value ? 2 : 0).toFixed(1)}" rx="3"/>`
+      + `<rect class="area" x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H - B}"/></g>`
       + (v.value ? `<text class="val" x="${(x + bw / 2).toFixed(1)}" y="${(H - B - h - 4).toFixed(1)}" text-anchor="middle">${v.value}</text>` : "")
       + (i % 2 === (values.length - 1) % 2 ? `<text class="tick" x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(v.short)}</text>` : "");
   }).join("");
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaLabel)}">${bars}</svg>`;
+};
+
+// Workouts per day as a year grid (columns = weeks from Monday, rows = weekdays); days: {"YYYY-MM-DD": n}.
+export const heatmap = (days, { start, today, fmtTip, ariaLabel, weekdays }) => {
+  const C = 12, G = 3, L = 26, T = 4;
+  const first = new Date(start + "T12:00:00"), last = new Date(today + "T12:00:00");
+  const weeks = Math.round((last - first) / (7 * 86400000)) + 1;
+  let cells = "";
+  for (let d = new Date(first), i = 0; d <= last; d.setDate(d.getDate() + 1), i++) {
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const n = days[key] || 0;
+    const x = L + Math.floor(i / 7) * (C + G), y = T + (i % 7) * (C + G);
+    cells += `<g class="hit" data-tip="${esc(fmtTip(key, n))}"><rect class="day l${Math.min(n, 2)}" x="${x}" y="${y}" width="${C}" height="${C}" rx="2"/></g>`;
+  }
+  const labels = (weekdays || []).map((w, i) => (i % 2 === 0 ? `<text class="tick" x="0" y="${T + i * (C + G) + C - 2}">${esc(w)}</text>` : "")).join("");
+  const W = L + weeks * (C + G), H = T + 7 * (C + G);
+  return `<svg class="chart heat" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaLabel)}">${labels}${cells}</svg>`;
 };

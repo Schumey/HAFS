@@ -2,6 +2,19 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.1.0
+
+### New
+- **Charts with hover:** hovering over a statistics chart (in the app: tap or swipe across it) shows date, value and sets of the workout. Web and HAFS app 0.7.0.
+- **Progress per training day:** records are marked yellow, workouts short of the plan get a red ring, and the background shows the nutrition phase (cut, maintain, bulk). Below every exercise with its first and last workout and its strength factor; exercises without a new best for 4 or more workouts are marked.
+- **Not quite as planned:** workouts that did not do all the sets of their plan carry a badge like "7/9 sets" in *Training*; the workout lists what was missing.
+- **Statistics for the training plan:** workouts per week against the rhythm and how much of the plan was done per training day.
+- **Duration & rest:** length of the workouts and the actual rest between sets against the setting.
+- **Training calendar:** the last 53 weeks day by day, with the current and the longest streak.
+- **Balance:** push against pull and upper body against legs, from the sets per muscle group.
+- **Sensor `sensor.hafs_<name>_days_since_workout`:** days since the last workout, e.g. for a reminder automation (example in the docs).
+- **HAFS app 0.7.0:** share the records of an exercise as a picture (open the exercise, **Share** at the top).
+
 ## 2.0.7
 
 ### Changed

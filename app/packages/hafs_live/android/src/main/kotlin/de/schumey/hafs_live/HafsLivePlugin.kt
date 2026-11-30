@@ -3,6 +3,8 @@ package de.schumey.hafs_live
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -86,11 +88,29 @@ class HafsLivePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityA
                     result.success(a)
                 }
                 "scanBarcode" -> scan(result)
+                "shareImage" -> {
+                    share(call.argument<String>("path") ?: "", call.argument<String>("text") ?: "", call.argument<String>("title") ?: "")
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {
             result.error("live", e.message, null)
         }
+    }
+
+    /** Opens the share sheet for a PNG the app wrote below its cache directory (shared through our FileProvider). */
+    private fun share(path: String, text: String, title: String) {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".hafs_share", File(path))
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            if (text.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, text)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(send, title.ifEmpty { null })
+        val a = activity
+        if (a != null) a.startActivity(chooser) else context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /** Google's code scanner from Play services: no camera permission, runs outside the app. */

@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
+from . import insights
 from . import progression
 from . import status as st
 from . import targets
@@ -116,6 +116,7 @@ def workouts(conn, owner, now, tz, params) -> dict:
         "SELECT w.id, w.started_at, w.ended_at, w.routine_name, w.phase, w.source, g.name AS gym FROM workout w "
         f"LEFT JOIN gym g ON g.id=w.gym_id WHERE {where} ORDER BY w.started_at DESC LIMIT ?", (*args, limit + 1)).fetchall()
     out = []
+    done = insights.completion(conn, owner, [r["id"] for r in rows[:limit]])
     for r in rows[:limit]:
         stats = st.workout_stats(conn, owner, r["id"]) or {}
         names = [x["name"] for x in conn.execute(
@@ -123,7 +124,8 @@ def workouts(conn, owner, now, tz, params) -> dict:
             "WHERE s.workout_id=? AND s.owner=? AND s.deleted=0 GROUP BY e.id ORDER BY MIN(s.done_at)", (r["id"], owner))]
         out.append({"id": r["id"], "started_at": r["started_at"], "ended_at": r["ended_at"], "routine": r["routine_name"],
                     "gym": r["gym"], "phase": r["phase"], "source": r["source"], "sets": stats.get("sets", 0),
-                    "volume_kg": stats.get("volume_kg", 0), "duration_min": stats.get("duration_min", 0), "exercises": names})
+                    "volume_kg": stats.get("volume_kg", 0), "duration_min": stats.get("duration_min", 0), "exercises": names,
+                    "completion": done.get(r["id"])})
     return {"workouts": out, "more": len(rows) > limit}
 
 
@@ -148,7 +150,7 @@ def workout(conn, owner, now, tz, params) -> dict:
     return {"id": wid, "started_at": w["started_at"], "ended_at": w["ended_at"], "routine": w["routine_name"], "gym": w["gym"],
             "note": w["note"], "phase": w["phase"], "source": w["source"], "feeling": w["feeling"],
             "sets": stats.get("sets", 0), "volume_kg": stats.get("volume_kg", 0), "duration_min": stats.get("duration_min", 0),
-            "exercises": list(groups.values())}
+            "exercises": list(groups.values()), "completion": insights.completion(conn, owner, [wid]).get(wid)}
 
 
 def exercises(conn, owner, now, tz, params) -> dict:
@@ -203,59 +205,6 @@ def exercise(conn, owner, now, tz, params) -> dict:
                      "AND deleted=0 ORDER BY updated_at DESC LIMIT 1", (owner, eid)).fetchone()
     return {"exercise": {"id": ex["id"], "name": ex["name"], "kind": ex["kind"], "muscles": (ex["mp"] or "").split()},
             "sessions": sessions, "records": records, "target": dict(t) if t else None}
-
-
-def routine_trend(conn, owner, now, tz, params) -> dict:
-    """How each training day developed: one entry per finished workout of the day, oldest first.
-
-    `volume` sums weight × reps of the working sets. `factor` compares the heaviest set of every exercise with the
-    same exercise in the first workout of the day in the range (reps for exercises without weight), averaged over the
-    exercises weighted by their number of sets: 1.0 = like the start, 1.1 = 10 % more. Days are grouped by the
-    routine; imported workouts without one join the routine of the same name, or else form a day of their own.
-    `months` limits the range (0 = everything). Days with at least one workout in the range, the most recently
-    trained first."""
-    months = int(params.get("months", 0))
-    if not 0 <= months <= 120:
-        raise ValueError("months must be 0 to 120")
-    local = now.astimezone(tz) if tz else now
-    since = (local.date() - timedelta(days=round(months * 30.44))).isoformat() if months else ""
-    names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM routine WHERE owner=? AND deleted=0", (owner,))}
-    # imported workouts carry only the day's name: they join the routine of the same name, when exactly one has it
-    count = Counter(n.strip().casefold() for n in names.values())
-    by_name = {n.strip().casefold(): i for i, n in names.items() if count[n.strip().casefold()] == 1}
-    days: dict[str, dict] = {}
-    for r in conn.execute(
-            "SELECT w.id wid, w.started_at, w.routine_id rid, w.routine_name rname, s.exercise_id ex, s.weight, s.reps "
-            "FROM workout w JOIN workout_set s ON s.workout_id=w.id AND s.deleted=0 AND s.kind!='warmup' AND COALESCE(s.reps, 0) > 0 "
-            "WHERE w.owner=? AND w.deleted=0 AND w.ended_at IS NOT NULL AND w.started_at >= ? "
-            "AND (COALESCE(w.routine_id, '') != '' OR w.routine_name != '') ORDER BY w.started_at, s.done_at", (owner, since)):
-        key = r["rid"] or by_name.get(r["rname"].strip().casefold()) or "name:" + r["rname"]
-        day = days.setdefault(key, {"id": "" if key.startswith("name:") else key, "name": names.get(key) or r["rname"], "workouts": {}})
-        w = day["workouts"].setdefault(r["wid"], {"workout_id": r["wid"], "date": (r["started_at"] or "")[:10], "volume": 0.0, "sets": 0, "ex": {}})
-        weight, reps = r["weight"] or 0.0, r["reps"]
-        w["volume"] += weight * reps
-        w["sets"] += 1
-        e = w["ex"].setdefault(r["ex"], {"weight": 0.0, "reps": 0, "sets": 0})
-        e["weight"] = max(e["weight"], weight)
-        e["reps"] = max(e["reps"], reps)
-        e["sets"] += 1
-    out = []
-    for day in days.values():
-        base: dict[str, tuple[str, float]] = {}   # exercise -> (unit, value) of its first workout in the range
-        sessions = []
-        for w in day["workouts"].values():
-            num = den = 0.0
-            for ex, e in w["ex"].items():
-                unit, value = ("kg", e["weight"]) if e["weight"] > 0 else ("reps", float(e["reps"]))
-                if ex not in base or base[ex][0] != unit:
-                    base[ex] = (unit, value)
-                num += e["sets"] * value / base[ex][1]
-                den += e["sets"]
-            sessions.append({"workout_id": w["workout_id"], "date": w["date"], "volume": round(w["volume"], 1), "sets": w["sets"],
-                             "factor": round(num / den, 3) if den else None})
-        out.append({"id": day["id"], "name": day["name"], "sessions": sessions})
-    out.sort(key=lambda d: d["sessions"][-1]["date"], reverse=True)
-    return {"routines": out}
 
 
 def plan(conn, owner, now, tz, params) -> dict:
@@ -409,7 +358,9 @@ QUERIES: dict[str, Callable[..., dict]] = {
     "session": session,
     "plan_edit": plan_edit,
     "overview": overview, "muscles": muscles, "workouts": workouts, "workout": workout,
-    "exercises": exercises, "exercise": exercise, "plan": plan, "routine_trend": routine_trend,
+    "exercises": exercises, "exercise": exercise, "plan": plan,
+    "routine_trend": insights.routine_trend, "plan_stats": insights.plan_stats, "durations": insights.durations,
+    "calendar": insights.calendar, "insights": insights.insights,
 }
 
 

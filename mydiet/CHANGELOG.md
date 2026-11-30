@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.1.0
+
+### Neu
+- **Diagramme mit Mouse-Over:** Fährt man über ein Diagramm der Statistik (in der App: antippen oder darüberwischen), zeigt es Datum, Wert und Sätze des Workouts. Web und HAFS-App 0.7.0.
+- **Verlauf je Trainingstag:** Rekorde sind gelb markiert, Workouts unter Plan rot umrandet, und der Hintergrund zeigt die Ernährungsphase (Diät, Halten, Masse). Darunter jede Übung mit erstem und letztem Workout und ihrem Kraftfaktor; Übungen ohne neuen Bestwert seit 4 oder mehr Workouts sind markiert.
+- **Nicht ganz nach Plan:** Workouts, die nicht alle Sätze ihres Plans geschafft haben, tragen in *Training* ein Schild wie „7/9 Sätze“, im Workout steht, was fehlte.
+- **Statistik für den Trainingsplan:** Workouts pro Woche gegenüber dem Rhythmus und wie viel vom Plan je Trainingstag geschafft wurde.
+- **Dauer & Pausen:** Länge der Workouts und die echte Pause zwischen den Sätzen gegenüber der eingestellten.
+- **Trainingskalender:** die letzten 53 Wochen Tag für Tag, mit aktueller und längster Serie.
+- **Balance:** Drücken gegen Ziehen und Oberkörper gegen Beine, aus den Sätzen je Muskelgruppe.
+- **Sensor `sensor.hafs_<name>_days_since_workout`:** Tage seit dem letzten Workout, etwa für eine Erinnerung per Automation (Beispiel in der Doku).
+- **HAFS-App 0.7.0:** Rekorde einer Übung als Bild teilen (Übung öffnen, oben **Teilen**).
+
 ## 2.0.7
 
 ### Geändert

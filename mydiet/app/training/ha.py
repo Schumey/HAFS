@@ -31,6 +31,7 @@ ENTITIES = {
     "workouts_week": ("sensor", "workouts this week", "", "", "mdi:calendar-week", "measurement"),
     "volume_week": ("sensor", "volume this week", "kg", "", "mdi:weight-lifter", "measurement"),
     "last_workout": ("sensor", "last workout", "", "timestamp", "mdi:history", ""),
+    "days_since_workout": ("sensor", "days since last workout", "d", "", "mdi:calendar-clock", "measurement"),
     "next_routine": ("sensor", "next routine", "", "", "mdi:format-list-checks", ""),
     "phase": ("sensor", "phase", "", "enum", "mdi:scale-bathroom", ""),
     "workout_active": ("binary_sensor", "workout active", "", "", "mdi:dumbbell", ""),
@@ -85,6 +86,7 @@ def values(owner: str) -> dict[str, tuple[str, dict]]:
         "volume_week": (str(st.get("volume_week_kg", 0)), {}),
         "last_workout": (last_at or "unknown",
                          {k: last[k] for k in ("duration_min", "volume_kg", "sets", "kcal_estimate", "routine") if k in last}),
+        "days_since_workout": (days_since(last_at, now), {}),
         "next_routine": (nxt.get("routine") or "unknown", {"program": nxt.get("program"), "exercises": nxt.get("exercises", [])}),
         "phase": (phase["phase"] or "unknown", {"source": phase["source"]}),
         "workout_active": ("on" if st.get("active") else "off", {}),
@@ -97,6 +99,16 @@ def values(owner: str) -> dict[str, tuple[str, dict]]:
                 _dyn[f"{key}_{suffix}"] = ("sensor", f"{fig['name']} {label}", unit, "", icon, "measurement")
                 out[f"{key}_{suffix}"] = (str(state), extra)
     return out
+
+
+def days_since(last_at: str | None, now: datetime) -> str:
+    """Whole calendar days from the last workout to today ("unknown" without one); 0 = trained today."""
+    try:
+        last = datetime.fromisoformat((last_at or "").replace("Z", "+00:00"))
+    except ValueError:
+        return "unknown"
+    day = last.astimezone(now.tzinfo).date() if last.tzinfo else last.date()
+    return str(max(0, (now.date() - day).days))
 
 
 def _meta(key: str) -> tuple:

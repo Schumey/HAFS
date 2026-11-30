@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hafs/app_state.dart';
 import 'package:hafs/charts.dart';
+import 'package:hafs/history_screen.dart';
 import 'package:hafs/credentials.dart';
 import 'package:hafs/l10n.dart';
 import 'package:hafs/repo.dart';
 import 'package:hafs/repo_stats.dart';
+import 'package:hafs/stats.dart';
 import 'package:hafs/stats_screen.dart';
 
 import 'support.dart';
@@ -63,7 +65,7 @@ void main() {
     workout(DateTime(2026, 11, 3, 18), 'bench', [(60, 8), (60, 8), (60, 8), (60, 8)]);
     workout(DateTime(2026, 10, 27, 18), 'bench', [(57.5, 8), (57.5, 8), (57.5, 8), (57.5, 8)]);
     workout(DateTime(2026, 11, 9, 18), 'row', [(50, 10), (50, 10), (50, 10)]);
-    tester.view.physicalSize = const Size(800, 3000); // tall enough that the lazy list builds every row
+    tester.view.physicalSize = const Size(800, 5000); // tall enough that the lazy list builds every row
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(host(StatsTab(app: app, today: today)));
@@ -84,6 +86,9 @@ void main() {
     // 4 sets bench 6 weeks ago: outside 4 weeks, inside 12 weeks (avg 4 / 12 = 0.3)
     workout(DateTime(2026, 9, 29, 18), 'bench', [(60, 8), (60, 8), (60, 8), (60, 8)]);
     workout(DateTime(2026, 11, 9, 18), 'row', [(50, 10)]);
+    tester.view.physicalSize = const Size(800, 5000); // tall enough that the lazy list builds every section
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(host(StatsTab(app: app, today: today)));
     expect(find.text('Brust'), findsNothing);
     await tester.tap(find.text('12 Wo.'));
@@ -95,7 +100,7 @@ void main() {
   testWidgets('exercise screen: records, metric switch, recent workouts', (tester) async {
     workout(DateTime(2026, 11, 3, 18), 'bench', [(60, 8), (60, 8)]);
     workout(DateTime(2026, 11, 9, 18), 'bench', [(70, 3), (65, 6)]);
-    tester.view.physicalSize = const Size(800, 3000); // tall enough that the lazy list builds every row
+    tester.view.physicalSize = const Size(800, 5000); // tall enough that the lazy list builds every row
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final e = app.repo!.exercise('bench')!;
@@ -130,7 +135,7 @@ void main() {
       r.addSet(workoutId: id, exerciseId: 'bench', equipmentId: w.$2, weight: w.$3, reps: 8);
       r.finishWorkout(id);
     }
-    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final e = app.repo!.exercise('bench')!;
@@ -162,7 +167,7 @@ void main() {
   testWidgets('exercises not done for 90 days fold away below the list', (tester) async {
     workout(DateTime(2026, 11, 3, 18), 'bench', [(60, 8)]);
     workout(DateTime(2026, 6, 1, 18), 'row', [(50, 10)]); // more than 90 days before today
-    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(host(StatsTab(app: app, today: today)));
@@ -182,7 +187,7 @@ void main() {
       r.addSet(workoutId: id, exerciseId: 'bench', weight: w.$2, reps: 8);
       r.finishWorkout(id);
     }
-    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.physicalSize = const Size(800, 5000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(host(StatsTab(app: app, today: today)));
@@ -200,5 +205,91 @@ void main() {
     r.addSet(workoutId: id, exerciseId: 'bench', weight: 55, reps: 8);
     r.finishWorkout(id);
     expect(app.repo!.trendSets().map((s) => s.routineKey).toSet(), {'r1'});
+  });
+
+  /// Program "PPL" with the training day "Push A" (bench 3 sets, rows 2 sets) and its workouts.
+  void plan() {
+    final local = app.local!;
+    local.upsert('program', {'id': 'p1', 'owner': 'u1', 'updated_at': '2026-01-01T00:00:00+00:00', 'name': 'PPL', 'rhythm': '1'}, dirty: false);
+    local.upsert('routine', {'id': 'r1', 'owner': 'u1', 'updated_at': '2026-01-01T00:00:00+00:00', 'name': 'Push A', 'program_id': 'p1'}, dirty: false);
+    for (final x in [('x1', 'bench', 3, 0), ('x2', 'row', 2, 1)]) {
+      local.upsert('routine_exercise', {
+        'id': x.$1, 'owner': 'u1', 'updated_at': '2026-01-01T00:00:00+00:00', 'routine_id': 'r1', 'exercise_id': x.$2,
+        'target_sets': x.$3, 'position': x.$4,
+      }, dirty: false);
+    }
+  }
+
+  String planned(DateTime day, List<(String, double, int)> sets, {String phase = ''}) {
+    final r = Repo(app.local!, clock: () => day);
+    final id = r.startWorkout(routineName: 'Push A', routineId: 'r1');
+    for (final s in sets) {
+      r.addSet(workoutId: id, exerciseId: s.$1, weight: s.$2, reps: s.$3);
+    }
+    r.finishWorkout(id);
+    if (phase.isNotEmpty) app.local!.db.execute('UPDATE workout SET phase = ? WHERE id = ?', [phase, id]);
+    return id;
+  }
+
+  testWidgets('a workout short of its plan is marked in the history and its detail names what is missing', (tester) async {
+    plan();
+    planned(DateTime(2026, 11, 2, 18), [('bench', 60, 8), ('bench', 60, 8), ('bench', 60, 8), ('row', 50, 10), ('row', 50, 10)]);
+    planned(DateTime(2026, 11, 5, 18), [('bench', 60, 8), ('bench', 60, 8)]);
+    final c = app.repo!.completion();
+    expect(c.values.map((x) => (x.planned, x.done)).toSet(), {(5, 5), (5, 2)});
+    await tester.pumpWidget(host(HistoryTab(app: app)));
+    expect(find.text('2/5 Sätze'), findsOneWidget);
+    await tester.tap(find.text('2/5 Sätze'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('missing-sets')), findsOneWidget);
+    expect(find.text('Bankdrücken: 2 von 3 Sätzen'), findsOneWidget);
+    expect(find.text('Rudern: 0 von 2 Sätzen'), findsOneWidget);
+  });
+
+  testWidgets('statistics: plan, records, stalled exercises, durations, calendar and balance', (tester) async {
+    plan();
+    planned(DateTime(2026, 9, 7, 18), [('bench', 60, 8), ('row', 50, 10)], phase: 'cut');
+    for (final d in [14, 21, 28]) {
+      planned(DateTime(2026, 9, d, 18), [('bench', 60, 8), ('row', 50, 10)], phase: 'cut');
+    }
+    planned(DateTime(2026, 10, 5, 18), [('bench', 60, 8), ('bench', 60, 8), ('bench', 62.5, 8), ('row', 50, 10), ('row', 50, 10)], phase: 'bulk');
+    tester.view.physicalSize = const Size(800, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host(StatsTab(app: app, today: today)));
+    // the trend: the last workout set a record; rows stalled for four workouts
+    final days = routineTrend(app.repo!.trendSets(), completion: app.repo!.completion());
+    expect(days.single.points.last.record, isTrue);
+    expect(days.single.points.first.completion!.short, isTrue);
+    expect(days.single.exercises.firstWhere((e) => e.name == 'Rudern').stalled, 4);
+    expect(find.textContaining('seit 4 Workouts kein Bestwert'), findsOneWidget);
+    expect(find.text('Rekord'), findsOneWidget);
+    expect(find.text('Diät'), findsWidgets);
+    // the plan: 5 workouts, one complete
+    expect(find.text('Trainingsplan'), findsOneWidget);
+    expect(find.text('1 von 5 komplett'), findsOneWidget);
+    // durations, calendar and balance are there
+    expect(find.text('Dauer & Pausen'), findsOneWidget);
+    expect(find.byKey(const Key('heatmap')), findsOneWidget);
+    await tester.tap(find.text('12 Wo.')); // the workouts are older than the last four weeks
+    await tester.pump();
+    expect(find.text('Drücken : Ziehen'), findsOneWidget);
+    // tapping the volume chart shows the workout under the finger
+    await tester.tapAt(tester.getBottomRight(find.byKey(const Key('trend-volume'))) - const Offset(10, 40));
+    await tester.pump();
+    expect(find.byKey(const Key('trend-volume')), findsOneWidget);
+  });
+
+  testWidgets('the exercise screen offers its records as a card to share', (tester) async {
+    workout(DateTime(2026, 11, 3, 18), 'bench', [(60, 8)]);
+    workout(DateTime(2026, 11, 9, 18), 'bench', [(70, 5)]);
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host(ExerciseStatsScreen(app: app, exercise: app.repo!.exercise('bench')!)));
+    await tester.tap(find.byKey(const Key('share-record')));
+    await tester.pumpAndSettle();
+    expect(find.text('Meine Rekorde'), findsOneWidget);
+    expect(find.byKey(const Key('share-record-go')), findsOneWidget);
   });
 }

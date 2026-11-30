@@ -86,11 +86,12 @@ def test_entities_as_states_with_mda_names(ha, anna):
     assert ha.module.publish(anna.uid) is True
     s = states(ha)
     assert set(s) == {f"sensor.hafs_anna_{k}" for k in ("training_state", "workouts_today", "workouts_week", "volume_week",
-                                                         "last_workout", "next_routine", "phase")} | {"binary_sensor.hafs_anna_workout_active"}
+                                                         "last_workout", "days_since_workout", "next_routine", "phase")} | {"binary_sensor.hafs_anna_workout_active"}
     assert s["sensor.hafs_anna_training_state"]["state"] == "none"
     assert s["sensor.hafs_anna_training_state"]["attributes"]["options"] == ["none", "active", "done"]
     assert s["binary_sensor.hafs_anna_workout_active"]["state"] == "off"
     assert s["sensor.hafs_anna_volume_week"]["attributes"]["unit_of_measurement"] == "kg"
+    assert s["sensor.hafs_anna_days_since_workout"]["state"] == "unknown"   # no workout yet
     ha.posts.clear()
     assert ha.module.publish(anna.uid) is False and ha.posts == []      # unchanged: nothing sent
 
@@ -246,3 +247,12 @@ def test_workout_makes_a_nutrition_training_day(anna):
     assert extras13.trained_on(anna.uid, today) is False
     push_workout(anna, day=today)
     assert extras13.trained_on(anna.uid, today) is True
+
+
+def test_days_since_workout():
+    from datetime import datetime, timezone
+    from training import ha as module
+    now = datetime(2026, 11, 11, 9, tzinfo=timezone.utc)
+    assert module.days_since("2026-11-11T07:00:00+00:00", now) == "0"
+    assert module.days_since("2026-11-08T18:00:00", now) == "3"
+    assert module.days_since(None, now) == "unknown"

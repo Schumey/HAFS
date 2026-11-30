@@ -23,6 +23,10 @@ class HafsLive {
     return {'code': r?['code'] as String? ?? '', 'error': r?['error'] as String? ?? 'unavailable'};
   }
 
+  /// Share sheet for a PNG below the app's cache directory in `share/` (e.g. the record card), with an optional text.
+  static Future<void> shareImage(String path, {String text = '', String title = ''}) =>
+      _channel.invokeMethod<void>('shareImage', {'path': path, 'text': text, 'title': title});
+
   /// The action a widget button opened the app with (`nutrition`, `scan`, `add`), once; '' when there is none.
   static Future<String> takeAction() async => await _channel.invokeMethod<String>('takeAction') ?? '';
 }

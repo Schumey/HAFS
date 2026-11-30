@@ -17,6 +17,7 @@ Je Benutzer, `<name>` ist der Anzeigename in Kleinbuchstaben, alles außer `a-z`
 | `sensor.hafs_<name>_workouts_today`, `_workouts_week` | Anzahl Workouts heute und in dieser Woche |
 | `sensor.hafs_<name>_volume_week` | Volumen der Woche in kg |
 | `sensor.hafs_<name>_last_workout` | Zeitpunkt des letzten Workouts; Attribute wie oben |
+| `sensor.hafs_<name>_days_since_workout` | Tage seit dem letzten Workout (0 = heute trainiert), praktisch für eine Erinnerung per Automation |
 | `sensor.hafs_<name>_next_routine` | nächster Trainingstag; Attribute `program`, `exercises` |
 | `sensor.hafs_<name>_phase` | `bulk`, `maintain` oder `cut`; Attribut `source` (`manual`, `goal_mode`, `last_known`) |
 
@@ -133,6 +134,24 @@ intent_script:
 ```
 
 3. Lade die Konfiguration neu und frage Assist: „Was trainiere ich heute?“
+
+## Erinnerung nach Trainingspause
+
+Erinnert um 17 Uhr, wenn seit drei Tagen kein Workout war:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "17:00:00"
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.hafs_anna_days_since_workout
+    above: 2
+actions:
+  - action: notify.mobile_app_annas_handy
+    data:
+      message: "Seit {{ states('sensor.hafs_anna_days_since_workout') }} Tagen kein Training. Heute dran: {{ states('sensor.hafs_anna_next_routine') }}"
+```
 
 ## Dashboard
 

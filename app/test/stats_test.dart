@@ -130,4 +130,50 @@ void main() {
     expect(p.map((x) => x.factor), [1.0, 1.25]);
     expect(p.map((x) => x.volume), [0, 0]);
   });
+
+  test('completions cap extra sets and name what is short', () {
+    final c = completions([('w', 'Bank', 3, 4), ('w', 'Rudern', 2, 1), ('v', 'Bank', 3, 3)]);
+    expect((c['w']!.planned, c['w']!.done, c['w']!.short), (5, 4, true));
+    expect(c['w']!.missing, [('Rudern', 1, 2)]);
+    expect(c['v']!.short, isFalse);
+  });
+
+  test('plan stats per program: per week against the rhythm, completion of the rated workouts', () {
+    final c = completions([('a', 'Bank', 3, 3), ('b', 'Bank', 3, 2)]);
+    final p = planStats([
+      ('p', 'PPL', '1,4', [('r1', 'Push'), ('r2', 'Pull')]),
+    ], [
+      ('a', DateTime(2026, 11, 2), 'r1'),
+      ('b', DateTime(2026, 11, 5), 'r1'),
+      ('c', DateTime(2026, 11, 6), 'r2'), // imported: no plan known
+      ('z', DateTime(2026, 1, 1), 'r1'), // before the range
+    ], c, since: DateTime(2026, 10, 30), today: DateTime(2026, 11, 12)).single;
+    expect((p.workouts, p.plannedPerWeek, p.complete, p.rated), (3, 2, 1, 2));
+    expect(p.completion, closeTo((1 + 2 / 3) / 2, 1e-9));
+    expect(p.perWeek, closeTo(3 / 2, 1e-9));
+    expect(p.routines[1].completion, isNull);
+    expect(parseRhythm('1,4', 3), isEmpty);
+  });
+
+  test('rest between sets and week streaks', () {
+    final t = DateTime(2026, 11, 2, 18);
+    expect(restSeconds([t, t.add(const Duration(seconds: 5)), t.add(const Duration(seconds: 125)), t.add(const Duration(hours: 1))]), [120]);
+    expect(median([3, 1, 2, 10]), 2.5);
+    final days = [DateTime(2026, 10, 19), DateTime(2026, 10, 26), DateTime(2026, 11, 2), DateTime(2025, 6, 2), DateTime(2025, 6, 9), DateTime(2025, 6, 16), DateTime(2025, 6, 23)];
+    expect(weekStreaks(days, DateTime(2026, 11, 11)), (3, 4));
+    expect(weekStreaks(days, DateTime(2026, 11, 20)), (0, 4));
+  });
+
+  test('records and stalled exercises go over everything, the range only cuts the points', () {
+    TrendSet t(String w, DateTime day, double kg) =>
+        TrendSet(workoutId: w, day: day, routineKey: 'r', routineName: 'Push', exerciseId: 'bench', exerciseName: 'Bank', weight: kg, reps: 5);
+    final d = routineTrend([t('a', DateTime(2026, 1, 5), 80), t('b', DateTime(2026, 11, 2), 70), t('c', DateTime(2026, 11, 9), 82.5)],
+            since: DateTime(2026, 10, 1))
+        .single;
+    expect([for (final p in d.points) p.workoutId], ['b', 'c']);
+    expect([for (final p in d.points) p.record], [false, true]);
+    expect(d.exercises.single.factor, closeTo(82.5 / 70, 1e-9));
+    expect(d.exercises.single.stalled, 0);
+    expect(balance({'chest': 6, 'lats': 3, 'quads': 2}, balancePush, balancePull), (6.0, 3.0));
+  });
 }

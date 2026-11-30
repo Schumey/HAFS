@@ -4,12 +4,18 @@
 // the page draws the tabs, sets `panel.tab` and listens for `hafs-tab` when the panel moves to another tab itself.
 
 const version = new URL(import.meta.url).search;
-const { makeT, language, makeFormat, esc, lineChart, barChart } = await import(`./hafs-common.js${version}`);
+const { makeT, language, makeFormat, esc, lineChart, barChart, heatmap } = await import(`./hafs-common.js${version}`);
 const edit = await import(`./hafs-edit.js${version}`);
 const { installEditor, EDITOR_CSS } = await import(`./hafs-editor.js${version}`);
 const { installSession, SESSION_CSS } = await import(`./hafs-session.js${version}`);
 
 const TABS = ["today", "training", "stats", "exercises", "plans", "settings"];
+// muscle groups of the balance card (secondary muscles count half, as everywhere)
+const BALANCE = {
+  push: ["chest", "shoulders", "triceps"], pull: ["lats", "upper_back", "rear_delts", "biceps", "traps"],
+  upper: ["chest", "shoulders", "triceps", "lats", "upper_back", "rear_delts", "biceps", "traps", "forearms"],
+  lower: ["quads", "hamstrings", "glutes", "calves", "adductors", "abductors", "hip_flexors"],
+};
 const OLD_TABS = { history: "training" };
 const TAB_KEY = "hafs.tab";
 const WINDOWS = [4, 12, 26, 52];
@@ -38,6 +44,7 @@ class HafsPanel extends HTMLElement {
     this._range = "12";
     this._trendRange = "12";  // stats tab: range of the training day chart
     this._trendId = null;     // stats tab: training day shown (null = the most recently trained)
+    this._planId = null;      // stats tab: program shown (null = the most recently trained)
     this._filter = "";
     this._minTimes = 0;      // exercise list: at least this many workouts with the exercise
     this._within = 0;        // exercise list: done within this many months (0 = any time)
@@ -107,7 +114,7 @@ class HafsPanel extends HTMLElement {
       ${embedded ? "" : `<header class="bar"><span id="menu"></span><h1>${esc(t("title"))}</h1>
         <nav class="tabs" role="tablist">${TABS.map((k) => `<button role="tab" data-tab="${k}">${esc(t("tab_" + k))}</button>`).join("")}</nav></header>`}
       <main id="main" tabindex="-1"></main>
-      <div class="toast" id="toast" role="status" hidden></div>`;
+      <div class="toast" id="toast" role="status" hidden></div><div class="tip" id="tip" hidden></div>`;
     if (!embedded) {
       this._menu = document.createElement("ha-menu-button");
       this._menu.hass = this._hass;
@@ -120,6 +127,26 @@ class HafsPanel extends HTMLElement {
     this.shadowRoot.addEventListener("change", (e) => this._onChange(e));
     // "toggle" does not bubble: catch it on the way down
     this.shadowRoot.addEventListener("toggle", (e) => { if (e.target.dataset?.fold) this._foldToggle(e.target); }, true);
+    // chart tooltips: every hover area of a chart carries its text in data-tip
+    this.shadowRoot.addEventListener("pointermove", (e) => this._tip(e));
+    this.shadowRoot.addEventListener("pointerleave", () => this._tip(null), true);
+    if (!this._tipScroll) {   // a scrolled page leaves the tooltip behind: hide it
+      this._tipScroll = () => this._tip(null);
+      window.addEventListener("scroll", this._tipScroll, { capture: true, passive: true });
+    }
+  }
+
+  _tip(e) {
+    const tip = this.shadowRoot.getElementById("tip");
+    if (!tip) return;
+    const hit = e?.target?.closest?.("[data-tip]");
+    if (!hit) { tip.hidden = true; return; }
+    tip.textContent = hit.dataset.tip;
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const x = Math.min(e.clientX + 14, window.innerWidth - w - 8), y = e.clientY - h - 12 < 8 ? e.clientY + 18 : e.clientY - h - 12;
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${y}px`;
   }
 
   _call(msg) {
@@ -158,6 +185,7 @@ class HafsPanel extends HTMLElement {
   // Run a loader and draw its result; stale answers (the user moved on) are dropped.
   async _show() {
     const seq = ++this._seq;
+    this._tip(null);
     for (const b of this.shadowRoot.querySelectorAll(".tabs button")) {
       const on = b.dataset.tab === this._tab;
       b.setAttribute("aria-selected", on ? "true" : "false");
@@ -241,6 +269,7 @@ class HafsPanel extends HTMLElement {
       return;
     }
     if (el.id === "trend-day") { this._trendId = el.value; this._show(); return; }
+    if (el.id === "plan-pick") { this._planId = el.value; this._show(); return; }
     if (el.id === "restore") { this._restorePicked(el.files?.[0]); return; }
     if (el.hasAttribute("data-areas")) { this._setAreas(el); return; }
     if (el.id === "csv") {
@@ -386,9 +415,17 @@ class HafsPanel extends HTMLElement {
     const name = w.routine || t("free_workout");
     return `<li><button class="wrow" data-act="open-workout" data-v="${esc(w.id || w.workout_id)}">
       <span class="wdate"><b>${isNaN(d) ? "" : d.getDate()}</b><small>${isNaN(d) ? "" : esc(d.toLocaleDateString(this._hass.language, { weekday: "short" }))}</small></span>
-      <span class="wmain"><span class="wname">${esc(name)}${w.ended_at ? "" : ` <em>${esc(t("unfinished"))}</em>`}</span>
+      <span class="wmain"><span class="wname">${esc(name)}${w.ended_at ? "" : ` <em>${esc(t("unfinished"))}</em>`}${this._openBadge(w.completion)}</span>
         <span class="wsub">${esc((w.exercises || []).slice(0, 5).join(", "))}</span></span>
       <span class="wmeta">${esc(meta)}</span></button></li>`;
+  }
+
+  // A badge "10/12 sets" when a workout did not do all the sets of its plan.
+  _openBadge(c) {
+    if (!c || c.done >= c.planned) return "";
+    const t = this._t;
+    const tip = c.missing.map((m) => t("missing_row", m.exercise, m.done, m.planned)).join("\n");
+    return ` <span class="badge open" data-tip="${esc(tip)}">${esc(t("open_sets", c.done, c.planned))}</span>`;
   }
 
   // ---- Training (Verlauf) ---------------------------------------------------------------
@@ -443,10 +480,17 @@ class HafsPanel extends HTMLElement {
       <table class="sets"><tbody>${g.sets.map((s, i) => this._setRow(s, i)).join("")}</tbody></table></section>`).join("");
     return `<p><button class="btn ghost" data-act="close-detail">← ${esc(t("back"))}</button></p>
       <h2 class="big">${esc(w.routine || t("free_workout"))}</h2><p class="muted">${esc(f.date(w.started_at))}, ${esc(f.time(w.started_at))}</p>
-      <div class="chips">${chips}</div>${w.note ? `<p class="note">${esc(w.note)}</p>` : ""}<div class="grid cards">${groups}</div>
+      <div class="chips">${chips}${this._openBadge(w.completion)}</div>${w.note ? `<p class="note">${esc(w.note)}</p>` : ""}${this._missingNote(w.completion)}<div class="grid cards">${groups}</div>
       <section class="card"><div class="efields"><label>${esc(t("workout_date"))} <input type="date" id="wdate" value="${esc((w.started_at || "").slice(0, 10))}"></label>
         <button class="btn" data-act="workout-date" data-v="${esc(w.id)}">${esc(t("workout_date_save"))}</button>
         <button class="btn danger" data-act="workout-delete" data-v="${esc(w.id)}">${esc(t("workout_delete"))}</button></div></section>`;
+  }
+
+  _missingNote(c) {
+    if (!c || c.done >= c.planned) return "";
+    const t = this._t;
+    return `<div class="note open"><b>${esc(t("missing_title"))}</b><ul>${c.missing.map((m) =>
+      `<li>${esc(t("missing_row", m.exercise, m.done, m.planned))}</li>`).join("")}</ul></div>`;
   }
 
   _setRow(s, i) {
@@ -466,21 +510,31 @@ class HafsPanel extends HTMLElement {
   async _view_stats() {
     const t = this._t, f = this._f;
     const months = this._trendRange === "all" ? 0 : Number(this._trendRange);
-    const [d, trend] = await Promise.all([this._query("muscles", { weeks: 53 }), this._query("routine_trend", { months }).catch(() => null)]);
+    const [d, ins] = await Promise.all([this._query("muscles", { weeks: 53 }), this._query("insights", { months }).catch(() => null)]);
     const win = this._window;
     const wins = `<div class="seg" role="group">${WINDOWS.map((w) =>
       `<button data-act="window" data-v="${w}" aria-pressed="${w === win}">${esc(t("weeks_n_short", w))}</button>`).join("")}</div>`;
     const last12 = d.weeks.slice(-12).map((w, i) => ({ label: f.dayMonth(w), short: f.dayMonth(w), value: d.workouts.slice(-12)[i] }));
-    return `${trend ? this._trendCard(trend.routines) : ""}<div class="grid two">
+    return `${ins ? this._trendCard(ins.routines, ins.stall_after) : ""}
+      ${ins ? `<div class="grid two">${this._planCard(ins.programs)}${this._durationCard(ins.durations)}</div>` : ""}
+      ${ins ? this._calendarCard(ins.calendar) : ""}
+      <div class="grid two">
       <section class="card"><div class="head"><h2>${esc(t("sets_by_muscle"))}</h2>${wins}</div>${this._muscleBars(d, win)}<p class="hint">${esc(t("muscle_hint"))}</p></section>
-      <section class="card"><h2>${esc(t("workouts_per_week"))}</h2>${barChart(last12, { ariaLabel: t("workouts_per_week") })}</section></div>`;
+      <div class="col">${this._balanceCard(d, win)}
+      <section class="card"><h2>${esc(t("workouts_per_week"))}</h2>${barChart(last12, { ariaLabel: t("workouts_per_week") })}</section></div></div>`;
   }
 
-  // Training days over time: total volume and the strength factor (heaviest set per exercise against the start of the range).
-  _trendCard(routines) {
-    const t = this._t, f = this._f;
-    const ranges = `<div class="seg" role="group">${["3", "12", "all"].map((k) =>
+  _ranges() {
+    const t = this._t;
+    return `<div class="seg" role="group">${["3", "12", "all"].map((k) =>
       `<button data-act="trend-range" data-v="${k}" aria-pressed="${k === this._trendRange}">${esc(t("range_" + k))}</button>`).join("")}</div>`;
+  }
+
+  // Training days over time: total volume and the strength factor (heaviest set per exercise against the start of the
+  // range), with records, workouts short of the plan and the nutrition phase behind; below the exercises of the day.
+  _trendCard(routines, stallAfter) {
+    const t = this._t, f = this._f;
+    const ranges = this._ranges();
     if (!routines.length) return `<section class="card"><div class="head"><h2>${esc(t("trend_title"))}</h2>${ranges}</div><p class="muted">${esc(t("trend_none"))}</p></section>`;
     const key = (r) => r.id || "name:" + r.name;
     const day = routines.find((r) => key(r) === this._trendId) || routines[0];
@@ -488,23 +542,113 @@ class HafsPanel extends HTMLElement {
       `<option value="${esc(key(r))}"${r === day ? " selected" : ""}>${esc(r.name)} (${r.sessions.length})</option>`).join("")}</select>`;
     const ss = day.sessions;
     const pct = (v) => `${f.num(Math.round(v * 1000) / 10)} %`;
-    const vol = ss.map((s) => ({ t: new Date(s.date).getTime(), y: s.volume, label: `${f.date(s.date)}: ${f.tonnes(s.volume)}, ${s.sets} ${t("sets")}` }));
-    const fac = ss.filter((s) => s.factor != null).map((s) => ({ t: new Date(s.date).getTime(), y: s.factor * 100, label: `${f.date(s.date)}: ${pct(s.factor)}` }));
+    const ms = (s) => new Date(s.date).getTime();
+    const extra = (s) => [s.record ? t("tip_record") : "", s.planned && s.done < s.planned ? t("open_sets", s.done, s.planned) : "",
+      s.phase ? t("phase_" + s.phase) : ""].filter(Boolean).join(" · ");
+    const tip = (s, v) => `${f.date(s.date)}: ${v}, ${s.sets} ${t("sets")}${extra(s) ? "\n" + extra(s) : ""}`;
+    const cls = (s) => (s.record ? "rec" : s.planned && s.done < s.planned ? "open" : "");
+    const vol = ss.map((s) => ({ t: ms(s), y: s.volume, cls: cls(s), label: tip(s, f.tonnes(s.volume)) }));
+    const fac = ss.filter((s) => s.factor != null).map((s) => ({ t: ms(s), y: s.factor * 100, cls: cls(s), label: tip(s, pct(s.factor)) }));
+    // the nutrition phase as bands: each workout's phase reaches halfway to its neighbours
+    const bands = ss.map((s, i) => ({ cls: s.phase || "", t0: i ? (ms(ss[i - 1]) + ms(s)) / 2 : ms(s), t1: i < ss.length - 1 ? (ms(s) + ms(ss[i + 1])) / 2 : ms(s) }))
+      .filter((b) => b.cls);
     const first = ss[0], last = ss[ss.length - 1];
     // a short span gets day and month on the axis, otherwise all four labels would read the same month
     const short = new Date(last.date) - new Date(first.date) < 120 * 86400000;
-    const x = (ms) => (short ? f.dayMonth : f.shortMonth)(new Date(ms).toISOString());
+    const x = (v) => (short ? f.dayMonth : f.shortMonth)(new Date(v).toISOString());
     const none = `<p class="muted">${esc(t("no_data"))}</p>`;
     const change = (a, b) => (a > 0 ? `${b >= a ? "+" : "−"}${f.num(Math.abs(Math.round((b / a - 1) * 1000) / 10))} %` : "");
     const facts = ss.length > 1 ? `<dl class="facts compact trio">
       <div><dt>${esc(t("sessions"))}</dt><dd>${f.int(ss.length)}</dd></div>
       <div><dt>${esc(t("trend_volume"))}</dt><dd>${esc(f.tonnes(last.volume))}</dd><small>${esc(change(first.volume, last.volume))}</small></div>
       <div><dt>${esc(t("trend_factor"))}</dt><dd>${last.factor != null ? esc(pct(last.factor)) : "–"}</dd></div></dl>` : "";
+    const phases = [...new Set(bands.map((b) => b.cls))];
+    const legend = `<div class="legend"><span><i class="sw dot rec"></i>${esc(t("legend_record"))}</span><span><i class="sw dot open"></i>${esc(t("legend_open"))}</span>
+      ${phases.map((p) => `<span><i class="sw band ${esc(p)}"></i>${esc(t("phase_" + p))}</span>`).join("")}</div>`;
+    const unit = (e, v) => (e.unit === "kg" ? `${f.kg(v)} kg` : `${f.int(v)} ${t("reps_short")}`);
+    const exRows = day.exercises.map((e) => {
+      const stalled = e.stalled >= stallAfter ? `<span class="badge open" data-tip="${esc(t("stalled_hint"))}">${esc(t("stalled", e.stalled))}</span>` : "";
+      return `<tr><td>${esc(e.name)} ${stalled}</td><td class="num">${esc(unit(e, e.first))} → ${esc(unit(e, e.last))}</td>
+        <td class="num"><b class="${e.factor > 1 ? "up" : e.factor < 1 ? "down" : ""}">${e.factor != null ? esc(pct(e.factor)) : "–"}</b></td></tr>`;
+    }).join("");
     return `<section class="card"><div class="head"><h2>${esc(t("trend_title"))}</h2>${ranges}</div>
       <div class="filters one"><label class="fld"><span>${esc(t("trend_day"))}</span>${pick}</label></div>${facts}
-      <div class="grid two"><div><h3>${esc(t("trend_volume"))}</h3>${lineChart(vol, { fmtX: x, fmtY: (v) => f.tonnes(v), ariaLabel: t("trend_volume") }) || none}</div>
-      <div><h3>${esc(t("trend_factor"))}</h3>${lineChart(fac, { fmtX: x, fmtY: (v) => `${f.int(v)} %`, ariaLabel: t("trend_factor") }) || none}</div></div>
-      <p class="hint">${esc(t("trend_hint"))}</p></section>`;
+      <div class="grid two"><div><h3>${esc(t("trend_volume"))}</h3>${lineChart(vol, { fmtX: x, fmtY: (v) => f.tonnes(v), ariaLabel: t("trend_volume"), bands }) || none}</div>
+      <div><h3>${esc(t("trend_factor"))}</h3>${lineChart(fac, { fmtX: x, fmtY: (v) => `${f.int(v)} %`, ariaLabel: t("trend_factor"), bands }) || none}</div></div>
+      ${legend}
+      ${exRows ? `<h3>${esc(t("trend_ex_title"))}</h3><table class="extable"><thead><tr><th>${esc(t("exercise"))}</th><th class="num">${esc(t("trend_ex_change"))}</th><th class="num">${esc(t("trend_factor"))}</th></tr></thead><tbody>${exRows}</tbody></table>` : ""}
+      <p class="hint">${esc(t("trend_hint"))} ${esc(t("trend_ex_hint", stallAfter))}</p></section>`;
+  }
+
+  // How a program is kept: workouts per week against its rhythm and how much of each training day's plan was done.
+  _planCard(programs) {
+    const t = this._t, f = this._f;
+    const head = `<div class="head"><h2>${esc(t("plan_title"))}</h2></div>`;
+    const used = programs.filter((p) => p.routines.length);
+    if (!used.length) return `<section class="card">${head}<p class="muted">${esc(t("plan_none"))}</p></section>`;
+    const p = used.find((x) => x.id === this._planId) || used[0];
+    const pick = used.length > 1 ? `<div class="filters one"><label class="fld"><span>${esc(t("plan_program"))}</span><select id="plan-pick">${used.map((x) =>
+      `<option value="${esc(x.id)}"${x === p ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label></div>` : `<p class="muted">${esc(p.name)}</p>`;
+    const pct = (v) => (v == null ? "–" : `${f.int(Math.round(v * 100))} %`);
+    const rows = p.routines.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${f.int(r.workouts)}</td><td class="num">${r.last ? esc(f.dayMonth(r.last)) : "–"}</td>
+      <td class="num">${r.rated ? `<span data-tip="${esc(t("plan_complete_tip", r.complete, r.rated))}">${esc(pct(r.completion))}</span>` : "–"}</td></tr>`).join("");
+    return `<section class="card">${head}${pick}<dl class="facts compact trio">
+      <div><dt>${esc(t("sessions"))}</dt><dd>${f.int(p.workouts)}</dd></div>
+      <div><dt>${esc(t("plan_per_week"))}</dt><dd>${esc(f.num(p.per_week))}${p.planned_per_week ? `<small> / ${p.planned_per_week}</small>` : ""}</dd></div>
+      <div><dt>${esc(t("plan_completion"))}</dt><dd>${esc(pct(p.completion))}</dd>${p.rated ? `<small>${esc(t("plan_complete_tip", p.complete, p.rated))}</small>` : ""}</div></dl>
+      <table class="extable"><thead><tr><th>${esc(t("trend_day"))}</th><th class="num">${esc(t("sessions"))}</th><th class="num">${esc(t("recent"))}</th><th class="num">${esc(t("plan_completion"))}</th></tr></thead>
+      <tbody>${rows}</tbody></table><p class="hint">${esc(t("plan_hint"))}</p></section>`;
+  }
+
+  _durationCard(d) {
+    const t = this._t, f = this._f;
+    const ws = d.workouts;
+    const head = `<h2>${esc(t("dur_title"))}</h2>`;
+    if (!ws.length) return `<section class="card">${head}<p class="muted">${esc(t("no_data"))}</p></section>`;
+    const recent = ws.slice(-10);
+    const avg = recent.reduce((a, w) => a + w.minutes, 0) / recent.length;
+    const rests = recent.map((w) => w.rest_s).filter((v) => v != null).sort((a, b) => a - b);
+    const rest = rests.length ? rests[Math.floor(rests.length / 2)] : null;
+    const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+    const pts = ws.map((w) => ({ t: new Date(w.date).getTime(), y: w.minutes,
+      label: `${f.date(w.date)}: ${t("minutes", w.minutes)}${w.rest_s != null ? ", " + t("dur_rest_tip", mmss(w.rest_s)) : ""}${w.routine ? "\n" + w.routine : ""}` }));
+    const short = ws.length > 1 && new Date(ws[ws.length - 1].date) - new Date(ws[0].date) < 120 * 86400000;
+    const x = (v) => (short ? f.dayMonth : f.shortMonth)(new Date(v).toISOString());
+    return `<section class="card">${head}<dl class="facts compact trio">
+      <div><dt>${esc(t("dur_avg"))}</dt><dd>${esc(t("minutes", f.int(avg)))}</dd></div>
+      <div><dt>${esc(t("dur_rest"))}</dt><dd>${rest != null ? esc(mmss(rest)) : "–"}</dd></div>
+      <div><dt>${esc(t("dur_setting"))}</dt><dd>${esc(mmss(d.rest_default))}</dd></div></dl>
+      ${lineChart(pts, { fmtX: x, fmtY: (v) => t("minutes", f.int(v)), ariaLabel: t("dur_title") })}
+      <p class="hint">${esc(t("dur_hint"))}</p></section>`;
+  }
+
+  _calendarCard(c) {
+    const t = this._t, f = this._f;
+    const weekdays = [1, 2, 3, 4, 5, 6, 7].map((i) => new Date(2024, 0, i).toLocaleDateString(this._hass.language, { weekday: "short" }));
+    const total = Object.values(c.days).reduce((a, b) => a + b, 0);
+    return `<section class="card"><div class="head"><h2>${esc(t("cal_title"))}</h2></div>
+      <dl class="facts compact trio"><div><dt>${esc(t("cal_year"))}</dt><dd>${f.int(total)}</dd></div>
+      <div><dt>${esc(t("cal_current"))}</dt><dd>${esc(t("weeks_n", c.current))}</dd></div>
+      <div><dt>${esc(t("cal_longest"))}</dt><dd>${esc(t("weeks_n", c.longest))}</dd></div></dl>
+      <div class="heatwrap">${heatmap(c.days, { start: c.start, today: c.today, weekdays, ariaLabel: t("cal_title"),
+        fmtTip: (day, n) => `${f.date(day)}: ${n ? t("cal_tip", n) : t("cal_none")}` })}</div>
+      <p class="hint">${esc(t("cal_hint"))}</p></section>`;
+  }
+
+  // Push against pull and upper body against legs, from the sets per muscle of the last weeks (same window as the bars).
+  _balanceCard(d, win) {
+    const t = this._t, f = this._f;
+    const sum = (keys) => keys.reduce((a, k) => a + (d.muscles[k] || []).slice(-1 - win, -1).reduce((x, y) => x + y, 0), 0) / win;
+    const pairs = [["balance_push_pull", sum(BALANCE.push), sum(BALANCE.pull)], ["balance_upper_lower", sum(BALANCE.upper), sum(BALANCE.lower)]];
+    const rows = pairs.map(([k, a, b]) => {
+      if (a + b === 0) return "";
+      const share = a / (a + b), ratio = b ? a / b : null;
+      const off = ratio == null || ratio > 1.5 || ratio < 1 / 1.5;
+      return `<div class="brow"><span>${esc(t(k))}</span><div class="split${off ? " off" : ""}" data-tip="${esc(`${f.num(a)} : ${f.num(b)} ${t("sets_per_week")}`)}">
+        <i style="width:${(share * 100).toFixed(1)}%"></i></div><b>${ratio == null ? "–" : esc(`${f.num(ratio)} : 1`)}</b></div>`;
+    }).join("");
+    return `<section class="card"><h2>${esc(t("balance_title"))}</h2>${rows || `<p class="muted">${esc(t("no_sets"))}</p>`}
+      <p class="hint">${esc(t("balance_hint", win))}</p></section>`;
   }
 
   // ---- Übungen --------------------------------------------------------------------------
@@ -863,6 +1007,25 @@ h2.sect { font-size: 18px; font-weight: 600; margin-top: 8px; }
 .grid.one.wide { grid-template-columns: minmax(0, 1fr); }
 .facts.compact { gap: 8px; } .facts.compact > div { border: 0; background: none; padding: 4px 0; } .facts.compact.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .facts dt { color: var(--muted); font-size: 12px; } .facts dd { font-size: 22px; font-weight: 500; line-height: 1.2; } .facts dd.small { font-size: 16px; font-weight: 500; }
+.tip { position: fixed; z-index: 20; pointer-events: none; max-width: 280px; white-space: pre-line; background: var(--ink); color: var(--card); font-size: 12px; line-height: 1.35; padding: 6px 9px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.chart .hit rect { fill: transparent; } .chart .hit .guide { stroke: var(--muted); stroke-dasharray: 3 3; visibility: hidden; } .chart .hit .focus { fill: none; stroke: var(--accent); stroke-width: 2; visibility: hidden; }
+.chart .hit:hover .guide, .chart .hit:hover .focus { visibility: visible; } .chart .hit:hover .bar { opacity: .8; }
+.chart .hit rect.bar { fill: color-mix(in srgb, var(--ink) 28%, transparent); } .chart .hit rect.bar.now { fill: var(--accent); }
+.chart .pt.rec { fill: #e0a100; stroke: #8a6100; } .chart .pt.open { fill: var(--card); stroke: #c0392b; stroke-width: 2.5; }
+.chart .band { opacity: .12; } .chart .band.cut { fill: #c0392b; } .chart .band.bulk { fill: #2e86de; } .chart .band.maintain { fill: #27ae60; }
+.sw.dot { width: 10px; height: 10px; border-radius: 50%; } .sw.dot.rec { background: #e0a100; } .sw.dot.open { background: none; border: 2px solid #c0392b; box-sizing: border-box; }
+.sw.band { opacity: .35; } .sw.band.cut { background: #c0392b; } .sw.band.bulk { background: #2e86de; } .sw.band.maintain { background: #27ae60; }
+.badge.open { background: color-mix(in srgb, #c0392b 15%, transparent); color: #c0392b; font-weight: 600; cursor: help; }
+.note.open ul { margin: 4px 0 0; padding-left: 18px; }
+.extable { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; } .extable th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 4px 6px; }
+.extable td { padding: 6px; border-top: 1px solid var(--line); } .extable .num { text-align: right; white-space: nowrap; } .extable .up { color: #1e8449; } .extable .down { color: #c0392b; }
+.heatwrap { overflow-x: auto; } .chart.heat { min-width: 640px; } .chart .hit rect.day { fill: color-mix(in srgb, var(--line) 70%, transparent); }
+.chart .hit rect.day.l1 { fill: color-mix(in srgb, var(--accent) 55%, transparent); } .chart .hit rect.day.l2 { fill: var(--accent); }
+.chart .hit:hover .day { stroke: var(--ink); stroke-width: 1.5; }
+.brow { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; gap: 10px; align-items: center; padding: 6px 0; }
+.split { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 30%, transparent); overflow: hidden; } .split i { display: block; height: 100%; background: var(--accent); }
+.split.off i { background: #c0392b; } .split.off { background: color-mix(in srgb, #c0392b 25%, transparent); }
+.col { display: flex; flex-direction: column; gap: 16px; } .col > .card { margin: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
 .sw { display: inline-block; width: 14px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; } .sw.fill { background: var(--accent); } .sw.avg { width: 3px; height: 14px; background: var(--ink); border-radius: 1px; }
 .mrow { display: grid; grid-template-columns: minmax(96px, 34%) 1fr auto; align-items: center; gap: 10px; padding: 5px 0; }
@@ -945,7 +1108,9 @@ details.fold[open] > summary { margin-bottom: 12px; }
 :host([skin=win]) .wrow { border-radius: 0; } :host([skin=win]) .wrow:hover { background: var(--w-title); color: #fff; }
 :host([skin=win]) .wrow:hover .wsub, :host([skin=win]) .wrow:hover .wmeta, :host([skin=win]) .wrow:hover small { color: #fff; }
 :host([skin=win]) .picker { border-radius: 0; border: 0; box-shadow: var(--w-sunken); background: var(--w-field); }
-:host([skin=win]) .toast { border-radius: 0; background: #ffffe1; color: #000; box-shadow: 1px 1px 0 #000; }
+:host([skin=win]) .toast, :host([skin=win]) .tip { border-radius: 0; background: #ffffe1; color: #000; box-shadow: 1px 1px 0 #000; border: 1px solid #000; }
+:host([skin=win]) .split, :host([skin=win]) .badge.open { border-radius: 0; }
+:host([skin=win]) .chart .hit rect.bar.now, :host([skin=win]) .chart .hit rect.day.l2 { fill: var(--primary-color); }
 
 @media (max-width: 760px) {
   .grid.two { grid-template-columns: minmax(0, 1fr); } .page { padding: 12px; gap: 12px; }
