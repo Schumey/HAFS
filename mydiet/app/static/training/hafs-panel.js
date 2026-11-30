@@ -1108,7 +1108,10 @@ a.btn { display: inline-block; text-decoration: none; }
 .search, select, input[type=file] { width: 100%; font: inherit; padding: 8px 10px; border-radius: 6px 6px 0 0; border: 0; border-bottom: 2px solid var(--line); background: var(--field); color: var(--ink); margin-bottom: 10px; }
 .check { display: flex; gap: 8px; align-items: center; margin-top: 12px; } .actions { display: flex; gap: 8px; margin-top: 4px; }
 .sugg { font-size: 22px; } .eq { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; } .eqphoto { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; flex: none; } .eq { align-items: center; } .eq span { flex: 1; } .eq em { color: var(--warn); font-style: normal; font-size: 13px; }
-.routine { padding-top: 4px; } .routine + .routine { border-top: 1px solid var(--line); padding-top: 14px; }
+.routine { padding-top: 4px; }
+/* side by side the training days need no separator; only when they stack in one column */
+.grid.cards { container-type: inline-size; }
+@container (max-width: 575px) { .routine + .routine { border-top: 1px solid var(--line); padding-top: 14px; } }
 .card > h2 + p.muted { margin: -6px 0 12px; }
 .chart { width: 100%; height: auto; display: block; } .chart .gl { stroke: var(--line); stroke-width: 1; } .chart .tick { fill: var(--muted); font-size: 11px; }
 .chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; } .chart .pt { fill: var(--card); stroke: var(--accent); stroke-width: 2; }

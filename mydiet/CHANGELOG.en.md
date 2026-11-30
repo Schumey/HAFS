@@ -2,6 +2,12 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.2.1
+
+### Fixed
+- **Training plans in the Windows look:** training days side by side had a line on top from the second one on and were shifted down (in *Plans* and in the preview of the plan import). The separator now appears only when the training days stack.
+- **Plan import, matching the exercises:** everyday names mean the usual variant ("Bankdrücken" and "Kurzhantel-Bankdrücken" the flat bench press, "Squat" the barbell back squat, "Rudern" the seated cable row, "Butterfly", "Crunches", "Seitheben" and so on). For loose matches the name with the fewest extra words wins, only then the most trained exercise; cardio such as the rowing machine is chosen only by its exact name.
+
 ## 2.2.0
 
 ### New

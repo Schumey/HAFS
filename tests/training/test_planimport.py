@@ -86,3 +86,27 @@ def test_close_spelling_but_not_far_off():
     assert planimport.match("Klimmzuege Obergriff", known) == ("e1", "Klimmzüge mit Obergriff")
     assert planimport.match("Klimmzug mit Obergriff", known) == ("e1", "Klimmzüge mit Obergriff")
     assert planimport.match("Kniebeuge", known) is None
+
+
+def test_everyday_names_mean_the_usual_variant(store):
+    """A trained incline press must not win over the flat bench for plain "Bankdrücken"."""
+    with store._conn() as conn:
+        from core import catalog
+        catalog.seed(conn, "u1")
+        incline = conn.execute("SELECT id FROM exercise WHERE catalog_key='incline_press_dumbbell'").fetchone()[0]
+    t = "2026-11-01T10:00:00+00:00"
+    store.push("u1", {"workout": [{"id": "w", "started_at": "2026-11-01T10:00:00", "updated_at": t}],
+                      "workout_set": [{"id": f"s{i}", "workout_id": "w", "exercise_id": incline, "set_no": i, "weight": 20,
+                                       "reps": 10, "kind": "work", "updated_at": t} for i in range(1, 6)]})
+    plan = {"days": [{"name": "A", "exercises": [
+        "Kurzhantel-Bankdrücken", "Bankdrücken (Kurzhantel)", "Bankdrücken", "Kniebeugen", "Squat", "Schrägbankdrücken Kurzhantel"]}]}
+    names = [x["matched"] for x in store.import_plan("u1", json.dumps(plan), dry_run=True)["plan"]["days"][0]["exercises"]]
+    assert names == ["Flachbankdrücken Kurzhantel", "Flachbankdrücken Langhantel",
+                     "Kniebeuge Langhantel Schulterauflage (stehend)", "Schrägbankdrücken Kurzhantel (positiv)"]
+
+
+def test_rowing_is_not_the_rowing_machine(store):
+    plan = {"days": [{"name": "A", "exercises": ["Rudern", "Rudern am Gerät", "Butterfly", "Seitheben", "Rudergerät"]}]}
+    names = [x["matched"] for x in store.import_plan("u1", json.dumps(plan), dry_run=True)["plan"]["days"][0]["exercises"]]
+    assert names == ["Rudern am Seilzug (sitzend)", "Rudern am Gerät (sitzend)", "Butterflys am Gerät (sitzend)",
+                     "Seitheben Kurzhantel (stehend)", "Rudergerät"]

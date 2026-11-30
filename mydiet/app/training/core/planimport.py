@@ -29,6 +29,22 @@ MAX_DAYS = 7
 MAX_EXERCISES_PER_DAY = 15
 MATCH_CUTOFF = 0.86
 _KINDS = ("strength", "bodyweight", "time", "cardio")
+# Everyday names that mean one usual variant: "Bankdrücken" without more is the flat bench, "Squat" the back squat.
+GENERIC = {
+    "Bankdrücken": "bench_press_barbell", "Bankdrücken Langhantel": "bench_press_barbell", "Bench press": "bench_press_barbell",
+    "Bankdrücken Kurzhantel": "bench_press_dumbbell", "Kurzhantel Bankdrücken": "bench_press_dumbbell",
+    "Kniebeuge": "squat_barbell", "Kniebeugen": "squat_barbell", "Kniebeuge Langhantel": "squat_barbell",
+    "Squat": "squat_barbell", "Squats": "squat_barbell", "Back squat": "squat_barbell",
+    "Kreuzheben": "deadlift_barbell", "Deadlift": "deadlift_barbell",
+    "Klimmzüge": "pull_up_overhand", "Klimmzug": "pull_up_overhand", "Pull-ups": "pull_up_overhand",
+    "Latziehen": "lat_pulldown_machine", "Latzug": "lat_pulldown_machine", "Lat pulldown": "lat_pulldown_machine",
+    "Schulterdrücken": "shoulder_press_barbell", "Military Press": "shoulder_press_barbell",
+    "Beinpresse": "leg_press_machine",
+    "Butterfly": "pec_fly_machine", "Butterflys": "pec_fly_machine",
+    "Crunches": "crunch_floor", "Crunch": "crunch_floor",
+    "Rudern": "row_seated_cable", "Seated row": "row_seated_cable", "Rudern Kabel": "row_seated_cable",
+    "Seitheben": "lateral_raise_dumbbell", "Lateral raise": "lateral_raise_dumbbell",
+}
 _STOP = {"am", "an", "mit", "zur", "zum", "der", "die", "das", "und", "the", "with", "on", "a", "im", "in"}
 
 
@@ -44,24 +60,38 @@ def _bare(name: str) -> str:
     return re.sub(r"\s*\([^)]*\)\s*$", "", name).strip()
 
 
-def known_names(conn: sqlite3.Connection, owner: str) -> tuple[dict[str, tuple[str, str]], dict[str, int]]:
+def known_names(conn: sqlite3.Connection, owner: str) -> tuple[dict[str, tuple[str, str]], dict[str, int | None]]:
     """Folded name -> (exercise id, its own name) for every way an exercise can be called, and a rank per id for
     loose matches (the most trained first, then the catalog's order, which names the usual variant first)."""
     rows = conn.execute(
-        "SELECT e.id, e.name, e.catalog_key, (SELECT COUNT(*) FROM workout_set s WHERE s.exercise_id=e.id AND s.deleted=0) n "
+        "SELECT e.id, e.name, e.catalog_key, e.kind, (SELECT COUNT(*) FROM workout_set s WHERE s.exercise_id=e.id AND s.deleted=0) n "
         "FROM exercise e WHERE e.owner=? AND e.deleted=0", (owner,)).fetchall()
     names = {r["id"]: r["name"] for r in rows}
     by_key = {r["catalog_key"]: r["id"] for r in rows if r["catalog_key"]}
     order = {e.key: i for i, e in enumerate(catalog.ENTRIES)}
-    rank = {r["id"]: -r["n"] * 10_000 + order.get(r["catalog_key"], len(order)) for r in rows}
+    # cardio is never a loose match for a strength exercise ("Rudern" is not the rowing machine): rank None
+    rank = {r["id"]: None if r["kind"] in ("cardio", "time") else -r["n"] * 10_000 + order.get(r["catalog_key"], len(order))
+            for r in rows}
     out: dict[str, tuple[str, str]] = {}
     for e in catalog.ENTRIES:            # catalog spellings first, the user's own names win below
         eid = by_key.get(e.key)
         if eid:
             for n in (e.de, e.en, *e.aliases):
                 out.setdefault(_fold(n), (eid, names[eid]))
+    for n, key in GENERIC.items():
+        eid = by_key.get(key)
+        if eid:
+            out.setdefault(_fold(n), (eid, names[eid]))
     for eid, n in names.items():
         out[_fold(n)] = (eid, n)
+    # names without their note in brackets ("Rudern am Gerät" for "Rudern am Gerät (sitzend)"), where still free
+    for e in catalog.ENTRIES:
+        eid = by_key.get(e.key)
+        if eid:
+            for n in (e.de, e.en):
+                out.setdefault(_fold(_bare(n)), (eid, names[eid]))
+    for eid, n in names.items():
+        out.setdefault(_fold(_bare(n)), (eid, n))
     return out, rank
 
 
@@ -71,9 +101,10 @@ def _loose(word: str, joined: str) -> bool:
     return word[:max(4, len(word) - 2)] in joined
 
 
-def match(name: str, known: dict[str, tuple[str, str]], rank: dict[str, int] | None = None) -> tuple[str, str] | None:
+def match(name: str, known: dict[str, tuple[str, str]], rank: dict[str, int | None] | None = None) -> tuple[str, str] | None:
     """(id, name) of the exercise [name] means, or None. Tries the exact spelling, the same words in another order,
-    a close spelling and at last a known name that contains every word of [name] (the best ranked one)."""
+    a close spelling and at last a known name that contains every word of [name] (the fewest extra words, then the
+    most trained). The loose steps skip cardio, which [rank] marks with None."""
     for candidate in (name, _bare(name)):
         hit = known.get(_fold(candidate))
         if hit:
@@ -85,14 +116,22 @@ def match(name: str, known: dict[str, tuple[str, str]], rank: dict[str, int] | N
     for k, v in known.items():
         if sorted(k.split()) == words:
             return v
-    best = difflib.get_close_matches(folded, list(known), n=1, cutoff=MATCH_CUTOFF)
+    rank = rank or {}
+    loose = {k: v for k, v in known.items() if not (v[0] in rank and rank[v[0]] is None)}
+    best = difflib.get_close_matches(folded, list(loose), n=1, cutoff=MATCH_CUTOFF)
     if best:
-        return known[best[0]]
+        return loose[best[0]]
     long_words = [w for w in words if len(w) >= 3]
     if not long_words:
         return None
-    hits = {v for k, v in known.items() if all(_loose(w, k.replace(" ", "")) for w in long_words)}
-    return min(hits, key=lambda v: ((rank or {}).get(v[0], 0), v[1])) if hits else None
+    # among the known names containing every word, the one with the fewest words beyond them (the plainest variant),
+    # then the most trained
+    extra: dict[tuple[str, str], int] = {}
+    for k, v in loose.items():
+        if all(_loose(w, k.replace(" ", "")) for w in long_words):
+            n = sum(1 for kw in k.split() if not any(_loose(w, kw) or _loose(kw, w) for w in long_words))
+            extra[v] = min(n, extra.get(v, n))
+    return min(extra, key=lambda v: (extra[v], rank.get(v[0]) or 0, v[1])) if extra else None
 
 
 def _int(value: Any) -> int | None:
@@ -138,7 +177,7 @@ def _load(text: str) -> dict:
     return data
 
 
-def parse(text: str, known: dict[str, tuple[str, str]], rank: dict[str, int] | None = None) -> dict:
+def parse(text: str, known: dict[str, tuple[str, str]], rank: dict[str, int | None] | None = None) -> dict:
     """Validate a plan and match its exercises. Returns {"name", "weekdays", "days": [{"name", "exercises": [...]}]},
     each exercise with `name` (as written), `id` and `matched` (None for a new exercise), sets, reps, rest, superset."""
     data = _load(text)

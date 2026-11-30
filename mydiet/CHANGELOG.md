@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.2.1
+
+### Behoben
+- **Trainingspläne im Windows-Look:** Nebeneinanderstehende Trainingstage hatten ab dem zweiten eine Linie oben und rutschten nach unten (in *Pläne* und in der Vorschau des Plan-Imports). Die Trennlinie gibt es nur noch, wenn die Trainingstage untereinander stehen.
+- **Plan-Import, Zuordnung der Übungen:** Allerweltsnamen meinen die übliche Variante („Bankdrücken“ und „Kurzhantel-Bankdrücken“ das Flachbankdrücken, „Kniebeuge“/„Squat“ die Langhantel-Kniebeuge, „Rudern“ das Rudern am Seilzug, „Butterfly“, „Crunches“, „Seitheben“ usw.). Bei ungefähren Treffern gewinnt der Name mit den wenigsten zusätzlichen Wörtern, erst dann die meisttrainierte Übung; Cardio wie das Rudergerät wird nur noch bei genauem Namen gewählt.
+
 ## 2.2.0
 
 ### Neu
