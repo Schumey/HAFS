@@ -41,6 +41,8 @@ A **training plan** consists of training days (e.g. "Push", "Pull", "Legs"), eac
 - **Rotation** (no weekdays): the training day after the one trained last, whatever the day.
 - **Weekdays:** tick exactly one weekday per training day (in the order of the training days). Then today's training day applies, otherwise the next one.
 
+**Active plan:** if you have several plans (one for holidays, say), choose the one that applies: on the web under *Plans* with **Make active**, in the app with the star in front of the plan. Its training days are suggested (on *Today*, when you start in the app and in the sensor for the next workout); it is listed first and marked "active". Without a choice the first plan by name applies.
+
 Ways to create a plan:
 
 | Way | Where | What happens |

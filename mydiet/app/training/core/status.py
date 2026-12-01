@@ -194,9 +194,9 @@ def pick_next(count: int, last_index: int, days: list[int], today: int, trained_
 
 
 def next_routine(conn: sqlite3.Connection, owner: str, now: datetime | None = None) -> dict | None:
-    """The routine that follows the last finished one in the first program that has routines
-    (same rule as the app: rotation, free workouts do not count). None without a program."""
-    for prog in conn.execute("SELECT id, name, rhythm FROM program WHERE owner=? AND deleted=0 ORDER BY name COLLATE NOCASE", (owner,)):
+    """The routine that follows the last finished one in the active program (the one chosen last), else the first
+    by name that has routines (same rule as the app: rotation, free workouts do not count). None without a program."""
+    for prog in conn.execute("SELECT id, name, rhythm FROM program WHERE owner=? AND deleted=0 ORDER BY active_at DESC, name COLLATE NOCASE", (owner,)):
         routines = conn.execute(
             "SELECT id, name FROM routine WHERE owner=? AND program_id=? AND deleted=0 ORDER BY position, name COLLATE NOCASE",
             (owner, prog["id"])).fetchall()
@@ -257,7 +257,7 @@ def plan(conn: sqlite3.Connection, owner: str, now: datetime | None = None) -> d
     """All programs with their routines and exercises (sets, rep range, superset group, current target), plus the
     routine that is due next."""
     programs = []
-    for prog in conn.execute("SELECT id, name, rhythm FROM program WHERE owner=? AND deleted=0 ORDER BY name COLLATE NOCASE", (owner,)):
+    for prog in conn.execute("SELECT id, name, rhythm, active_at FROM program WHERE owner=? AND deleted=0 ORDER BY active_at DESC, name COLLATE NOCASE", (owner,)):
         routines = []
         for r in conn.execute("SELECT id, name FROM routine WHERE owner=? AND program_id=? AND deleted=0 ORDER BY position, name COLLATE NOCASE",
                               (owner, prog["id"])):
@@ -275,6 +275,7 @@ def plan(conn: sqlite3.Connection, owner: str, now: datetime | None = None) -> d
                                   "warmup": warmup_kg(conn, owner, x["exercise_id"], x["equipment_id"], warmup_of(x), x["weight"])})
             routines.append({"id": r["id"], "routine": r["name"], "exercises": exercises})
         days = parse_rhythm(prog["rhythm"], len(routines))
-        programs.append({"id": prog["id"], "program": prog["name"], "weekdays": days or None, "routines": routines})
+        programs.append({"id": prog["id"], "program": prog["name"], "weekdays": days or None, "routines": routines,
+                         "active": bool(prog["active_at"]) and not programs})   # the first one, if ever chosen
     nxt = next_routine(conn, owner, now)
     return {"programs": programs, "next": {k: nxt[k] for k in ("routine", "program")} if nxt else None}

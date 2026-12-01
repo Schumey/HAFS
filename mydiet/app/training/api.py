@@ -242,6 +242,12 @@ def c_plan_import(owner: str, msg: dict) -> dict:
     return store.import_plan(owner, text, _opt(msg, "dry_run", bool, True), _text(msg, "fallback_name", 60) or "Import")
 
 
+def c_plan_activate(owner: str, msg: dict) -> dict:
+    """Choose the active plan (the one whose training day is suggested next)."""
+    store.activate_program(owner, _req(msg, "program_id", str))
+    return {"ok": True}
+
+
 def c_web_query(owner: str, msg: dict) -> dict:
     q = _req(msg, "q", str)
     if q not in WEB_QUERIES:
@@ -323,6 +329,7 @@ COMMANDS: dict[str, Callable[[str, dict], dict]] = {
     "hafs/review": c_review,
     "hafs/plan/suggest": c_plan_suggest,
     "hafs/plan/import": c_plan_import,
+    "hafs/plan/activate": c_plan_activate,
     "hafs/web/query": c_web_query,
     "hafs/export": c_export,
     "hafs/import/gymrun": c_import_gymrun,
@@ -332,7 +339,7 @@ COMMANDS: dict[str, Callable[[str, dict], dict]] = {
     "hafs/legacy/import": c_legacy_import,
 }
 # commands after which the entities should follow at once (AFTER_CHANGE); a push has its own hook
-CHANGING = {"hafs/pref/set", "hafs/target/set", "hafs/targets/recompute", "hafs/import/gymrun", "hafs/plan/import", "hafs/restore", "hafs/legacy/import"}
+CHANGING = {"hafs/pref/set", "hafs/target/set", "hafs/targets/recompute", "hafs/import/gymrun", "hafs/plan/import", "hafs/plan/activate", "hafs/restore", "hafs/legacy/import"}
 
 
 def _read_version() -> str:

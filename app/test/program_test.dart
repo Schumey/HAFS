@@ -112,6 +112,20 @@ void main() {
     expect(repo.routines(), hasLength(3));
   });
 
+  test('the active plan is suggested, not the first by name', () async {
+    await boot();
+    final holiday = repo.saveProgram(name: 'GK Urlaub', routineIds: [c]);
+    final ppl = repo.saveProgram(name: 'PPL', routineIds: [a, b]);
+    expect(repo.suggestedRoutineId(), c);                 // nothing chosen yet: first by name
+    expect(repo.programs().any((p) => p.active), isFalse);
+    repo.activateProgram(ppl);
+    expect(repo.suggestedRoutineId(), a);
+    expect([for (final p in repo.programs()) (p.id, p.active)], [(ppl, true), (holiday, false)]);
+    repo.saveProgram(id: ppl, name: 'Push Pull', routineIds: [a, b]);   // editing keeps the choice
+    expect(repo.programs().first.active, isTrue);
+    expect(repo.local.row('SELECT dirty FROM program WHERE id = ?', [ppl])!['dirty'], 1);   // goes to the server
+  });
+
   testWidgets('start sheet puts the next routine first', (tester) async {
     await tester.pumpWidget(HafsApp(app: app));
     await tester.pumpAndSettle();

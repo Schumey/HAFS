@@ -5,7 +5,8 @@
   "\n    ALTER TABLE target ADD COLUMN sets INTEGER;\n    ALTER TABLE target ADD COLUMN reason_code TEXT NOT NULL DEFAULT '';\n    ALTER TABLE target ADD COLUMN reason_params TEXT NOT NULL DEFAULT '';\n    ",
   "\n    ALTER TABLE routine_exercise ADD COLUMN warmup_sets INTEGER;\n    ALTER TABLE routine_exercise ADD COLUMN warmup_reps INTEGER;\n    ALTER TABLE routine_exercise ADD COLUMN warmup_pct REAL;\n    ",
   "\n    ALTER TABLE workout_set ADD COLUMN attachment TEXT NOT NULL DEFAULT '';\n    ",
-  "\n    ALTER TABLE routine_exercise ADD COLUMN warmup_weight REAL;\n    "
+  "\n    ALTER TABLE routine_exercise ADD COLUMN warmup_weight REAL;\n    ",
+  "\n    ALTER TABLE program ADD COLUMN active_at TEXT NOT NULL DEFAULT '';\n    "
  ],
  "sync_tables": [
   "exercise",

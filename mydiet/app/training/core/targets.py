@@ -139,6 +139,19 @@ def _sessions(conn: sqlite3.Connection, owner: str, exercise_id: str) -> dict[st
 
 
 def _routine_range(conn: sqlite3.Connection, owner: str, exercise_id: str):
+    """The rep range the plan asks for: from the training day the exercise was last trained with, so a second plan
+    with the same exercise (an import, say) does not change the suggestions of the plan you train. Without such a
+    workout, the plan entry changed last."""
+    last = conn.execute(
+        "SELECT x.reps_min, x.reps_max, x.target_sets FROM workout w "
+        "JOIN routine r ON r.id=w.routine_id AND r.deleted=0 "
+        "JOIN routine_exercise x ON x.routine_id=r.id AND x.exercise_id=? AND x.deleted=0 "
+        " AND x.reps_min IS NOT NULL AND x.reps_max IS NOT NULL "
+        "WHERE w.owner=? AND w.deleted=0 AND EXISTS (SELECT 1 FROM workout_set s "
+        " WHERE s.workout_id=w.id AND s.exercise_id=? AND s.deleted=0 AND s.kind!='warmup') "
+        "ORDER BY w.started_at DESC, x.position LIMIT 1", (exercise_id, owner, exercise_id)).fetchone()
+    if last:
+        return last
     return conn.execute(
         "SELECT reps_min, reps_max, target_sets FROM routine_exercise WHERE owner=? AND exercise_id=? AND deleted=0"
         " AND reps_min IS NOT NULL AND reps_max IS NOT NULL ORDER BY updated_at DESC LIMIT 1",

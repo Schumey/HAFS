@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from contextlib import closing
+from datetime import datetime, timezone
 from typing import Any
 
 from . import aiplan, catalog, db, gymrun, importers, planimport, review as review_mod, status, sync, targets, webview, zones
@@ -111,6 +112,16 @@ class Store:
                     raise ValueError(f"plan not saved: {result['rejected'][0]['reason']}")
                 out["program_id"] = recs["program"][0]["id"]
             return out
+
+    def activate_program(self, owner: str, program_id: str) -> None:
+        """Make a plan the active one: its training day is suggested next (in the apps, the panel and Home Assistant)."""
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM program WHERE owner=? AND id=? AND deleted=0", (owner, program_id)).fetchone()
+            if row is None:
+                raise ValueError("unknown plan")
+            rec = {k: row[k] for k in row.keys() if k != "owner"}
+            sync.push(conn, owner, {"program": [{**rec, "active_at": stamp, "updated_at": max(stamp, rec["updated_at"])}]})
 
     def review(self, owner: str, now, tz, lang: str = "de") -> dict:
         """Stagnating exercises and neglected muscle groups, with the prompt for the optional AI summary."""

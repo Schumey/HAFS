@@ -67,6 +67,27 @@ def test_routine_range_wins_over_inference(conn):
     assert (t["weight"], t["reps"], t["reason_code"]) == (30, 11, "hold")
 
 
+def test_range_comes_from_the_plan_last_trained_not_a_newer_one(conn):
+    """A second plan (an import, say) with another range for the same exercise does not change the suggestion
+    while the old plan is the one trained."""
+    put(conn, "routine", id="old", name="Push", program_id="p1")
+    put(conn, "routine_exercise", id="re-old", routine_id="old", exercise_id="e1", reps_min=8, reps_max=12, target_sets=3)
+    put(conn, "workout", id="w1", started_at="2026-11-05T10:00:00", ended_at="2026-11-05T11:00:00", routine_id="old")
+    for i in range(1, 4):
+        put(conn, "workout_set", id=f"w1-{i}", workout_id="w1", exercise_id="e1", set_no=i, weight=30, reps=10,
+            done_at=f"2026-11-05T10:0{i}:00", kind="work")
+    put(conn, "routine", id="new", name="Oberkörper", program_id="p2", updated_at="2026-11-08T10:00:00+00:00")
+    put(conn, "routine_exercise", id="re-new", routine_id="new", exercise_id="e1", reps_min=4, reps_max=6, target_sets=5,
+        updated_at="2026-11-08T10:00:00+00:00")
+    targets.recompute(conn, OWNER, today=TODAY)
+    assert (row(conn)["weight"], row(conn)["reps"]) == (30, 11)       # 8-12 of the old plan, as before the import
+    # once the exercise is trained with the new plan, its range counts
+    put(conn, "workout", id="w2", started_at="2026-11-09T10:00:00", ended_at="2026-11-09T11:00:00", routine_id="new")
+    put(conn, "workout_set", id="w2-1", workout_id="w2", exercise_id="e1", set_no=1, weight=30, reps=10,
+        done_at="2026-11-09T10:01:00", kind="work")
+    assert targets._routine_range(conn, OWNER, "e1")["reps_max"] == 6
+
+
 def test_equipment_steps_are_used_and_targets_are_per_equipment(conn):
     put(conn, "gym", id="g", name="Studio")
     put(conn, "equipment", id="m1", gym_id="g", name="Maschine", steps=json.dumps({"min": 10, "max": 60, "step": 5}))

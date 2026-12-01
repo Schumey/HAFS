@@ -109,6 +109,13 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     setState(() {});
   }
 
+  void _activate(String id) {
+    widget.app.repo!.activateProgram(id);
+    widget.app.changed();
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('program_active_set'))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = widget.app.repo!;
@@ -131,7 +138,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
           : ListView(children: [
               for (final p in programs)
                 ListTile(
-                  leading: const Icon(Icons.autorenew),
+                  leading: IconButton(
+                    tooltip: p.active ? tr('program_active') : tr('program_activate'),
+                    icon: Icon(p.active ? Icons.star : Icons.star_border, color: p.active ? Theme.of(context).colorScheme.primary : null),
+                    onPressed: p.active || p.routineIds.isEmpty ? null : () => _activate(p.id),
+                  ),
                   title: Text(p.name),
                   subtitle: Text(p.weekdays.isEmpty
                       ? p.routineIds.map((id) => names[id] ?? '?').join(' → ')

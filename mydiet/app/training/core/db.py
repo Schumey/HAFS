@@ -144,6 +144,10 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE routine_exercise ADD COLUMN warmup_weight REAL;
     """,
+    # 7: the plan chosen as active (time it was chosen; the latest wins, '' = never): its training day is suggested
+    """
+    ALTER TABLE program ADD COLUMN active_at TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)

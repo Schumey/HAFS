@@ -4,7 +4,7 @@ import 'repo_gym.dart';
 import 'templates.dart';
 
 class ProgramInfo {
-  ProgramInfo(this.id, this.name, this.routineIds, [this.weekdays = const []]);
+  ProgramInfo(this.id, this.name, this.routineIds, [this.weekdays = const [], this.active = false]);
 
   final String id;
   final String name;
@@ -12,6 +12,9 @@ class ProgramInfo {
 
   /// Weekday plan (1 = Monday .. 7 = Sunday), one per routine in order; empty = plain rotation.
   final List<int> weekdays;
+
+  /// The plan chosen as active (its training day is suggested next); at most one.
+  final bool active;
 }
 
 /// Weekdays of a program rhythm like "1,3,5"; empty unless there is exactly one per routine (same rule as the server).
@@ -39,17 +42,26 @@ int pickNext(int count, int lastIndex, List<int> days, int today, bool trainedTo
 /// Programme: Routinen in fester Reihenfolge (Rotation A/B/C). Die Reihenfolge steht in `routine.position`,
 /// die Zugehörigkeit in `routine.program_id`; das Schema kennt beides schon.
 extension ProgramRepo on Repo {
-  List<ProgramInfo> programs() => [
-        for (final p in local.rows('SELECT id, name, rhythm FROM program WHERE deleted = 0 ORDER BY name COLLATE NOCASE'))
-          _program(p),
-      ];
+  /// All plans, the active one (chosen last) first, the rest by name (same order as the server).
+  List<ProgramInfo> programs() {
+    final rows = local.rows('SELECT id, name, rhythm, active_at FROM program WHERE deleted = 0 ORDER BY active_at DESC, name COLLATE NOCASE');
+    return [for (final (i, p) in rows.indexed) _program(p, active: i == 0 && (p['active_at'] as String? ?? '').isNotEmpty)];
+  }
 
-  ProgramInfo _program(Map<String, Object?> p) {
+  /// Makes a plan the active one: its training day is suggested next, here, in the panel and in Home Assistant.
+  void activateProgram(String id) {
+    final p = local.row('SELECT * FROM program WHERE id = ? AND deleted = 0', [id]);
+    if (p == null) return;
+    final now = nowStamp();
+    local.upsert('program', {...p, 'active_at': now, 'updated_at': now}..remove('dirty'), dirty: true);
+  }
+
+  ProgramInfo _program(Map<String, Object?> p, {bool active = false}) {
     final ids = [
       for (final r in local.rows('SELECT id FROM routine WHERE program_id = ? AND deleted = 0 ORDER BY position, name COLLATE NOCASE', [p['id']]))
         r['id'] as String,
     ];
-    return ProgramInfo(p['id'] as String, p['name'] as String, ids, parseRhythm(p['rhythm'] as String, ids.length));
+    return ProgramInfo(p['id'] as String, p['name'] as String, ids, parseRhythm(p['rhythm'] as String, ids.length), active);
   }
 
   /// Legt ein Programm an oder ändert es. [routineIds] in Rotationsreihenfolge; Routinen, die nicht mehr
@@ -108,7 +120,7 @@ extension ProgramRepo on Repo {
     return p.routineIds[pickNext(p.routineIds.length, i, p.weekdays, today.weekday, trainedToday)];
   }
 
-  /// Vorschlag für den Start: die nächste Routine des ersten Programms mit Routinen.
+  /// Vorschlag für den Start: die nächste Routine des aktiven Programms, sonst des ersten mit Routinen.
   String? suggestedRoutineId({DateTime? now}) {
     for (final p in programs()) {
       final id = nextRoutineId(p.id, now: now);

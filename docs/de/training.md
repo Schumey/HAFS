@@ -41,6 +41,8 @@ Ein **Trainingsplan** besteht aus Trainingstagen (z. B. „Push“, „Pull“, 
 - **Rotation** (ohne Wochentage): der Trainingstag nach dem zuletzt trainierten, egal an welchem Tag.
 - **Wochentage:** Kreuze genau einen Wochentag je Trainingstag an (in der Reihenfolge der Trainingstage). Dann gilt der Trainingstag des heutigen Wochentags, sonst der nächste.
 
+**Aktiver Plan:** Hast Du mehrere Pläne (z. B. einen für den Urlaub), wähle den, der gilt: im Web unter *Pläne* mit **Aktiv setzen**, in der App mit dem Stern vor dem Plan. Seine Trainingstage werden vorgeschlagen (auf *Heute*, beim Start in der App und im Sensor für das nächste Training); er steht in der Liste oben und ist als „aktiv“ markiert. Ohne Wahl gilt der erste Plan nach dem Alphabet.
+
 So entsteht ein Plan:
 
 | Weg | Wo | Was passiert |

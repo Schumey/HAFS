@@ -187,3 +187,20 @@ def test_plan_import(athlete):
     programs = ok(athlete, "hafs/sync/pull", limit=10000)["records"]["program"]
     assert [p["id"] for p in programs] == [done["program_id"]] and programs[0]["origin"] == "import"
     assert call(athlete, "hafs/plan/import", text="kein Plan").status_code == 400
+
+
+def test_active_plan_is_suggested(athlete):
+    """The plan chosen as active wins over the first by name, in the plan view and the next training day."""
+    holiday = ok(athlete, "hafs/plan/import", dry_run=False,
+                 text='{"name": "GK Urlaub", "days": [{"name": "Ganzkörper", "exercises": ["Kniebeuge"]}]}')["program_id"]
+    ppl = ok(athlete, "hafs/plan/import", dry_run=False,
+             text='{"name": "PPL", "days": [{"name": "Push", "exercises": ["Bankdrücken"]}]}')["program_id"]
+    view = ok(athlete, "hafs/web/query", q="plan")
+    assert view["next"]["program"] == "GK Urlaub" and not any(p["active"] for p in view["programs"])
+    ok(athlete, "hafs/plan/activate", program_id=ppl)
+    view = ok(athlete, "hafs/web/query", q="plan")
+    assert view["next"] == {"routine": "Push", "program": "PPL"}
+    assert [(p["id"], p["active"]) for p in view["programs"]] == [(ppl, True), (holiday, False)]
+    pulled = {p["id"]: p for p in ok(athlete, "hafs/sync/pull", limit=10000)["records"]["program"]}
+    assert pulled[ppl]["active_at"] and not pulled[holiday]["active_at"]      # the apps learn it with their next pull
+    assert call(athlete, "hafs/plan/activate", program_id="nope").status_code == 400

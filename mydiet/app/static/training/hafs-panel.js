@@ -244,6 +244,7 @@ class HafsPanel extends HTMLElement {
       case "plan-import-close": this._planImport = null; this._show(); break;
       case "plan-import-check": this._planImportCall(true); break;
       case "plan-import-run": this._planImportCall(false); break;
+      case "plan-activate": this._planActivate(v); break;
     }
   }
 
@@ -770,6 +771,18 @@ class HafsPanel extends HTMLElement {
     return extras.length ? `${grid} ${t("extra_summary", extras.map((e) => f.kg(e)).join(", "))}` : grid;
   }
 
+  // The active plan is the one whose training day is suggested next (here, in the app and in Home Assistant).
+  async _planActivate(id) {
+    try {
+      await this._call({ type: "hafs/plan/activate", program_id: id });
+      this._cache = {};
+      this._toast(this._t("plan_active_set"));
+    } catch (err) {
+      this._toast(this._t("load_failed", err?.message || err?.code));
+    }
+    this._show();
+  }
+
   async _view_plans() {
     if (this._edit) return this._editorHtml();
     const t = this._t, f = this._f;
@@ -780,7 +793,9 @@ class HafsPanel extends HTMLElement {
     const programs = d.programs.map((p) => {
       const days = p.weekdays ? p.weekdays.map((n) => new Date(2024, 0, n).toLocaleDateString(this._hass.language, { weekday: "short" })).join(", ") : t("rotation");
       const next = d.next && d.next.program === p.program ? d.next.routine : null;
-      return `<section class="card"><div class="head"><h2>${esc(p.program)}</h2><span class="btns">${btn("e-new-routine", t("new_routine"), p.id)}${btn("e-edit-program", t("edit"), p.id)}</span></div>
+      const active = p.active ? ` <span class="tag">${esc(t("plan_active"))}</span>` : "";
+      const choose = p.active || !p.routines.length ? "" : btn("plan-activate", t("plan_activate"), p.id);
+      return `<section class="card"><div class="head"><h2>${esc(p.program)}${active}</h2><span class="btns">${choose}${btn("e-new-routine", t("new_routine"), p.id)}${btn("e-edit-program", t("edit"), p.id)}</span></div>
         <p class="muted">${esc(days)}${next ? ` – ${esc(t("next_up"))}: ${esc(next)}` : ""}</p>
         <div class="grid cards">${p.routines.map(routine).join("")}</div></section>`;
     }).join("");

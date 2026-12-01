@@ -2,6 +2,14 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.3.0
+
+### New
+- **Active training plan:** if you have several plans (say one for the gym and one for holidays), you choose which one applies: on the web under *Training → Plans* with **Make active**, in HAFS app 0.9.0 with the star in front of the plan. Its training days are then suggested, on *Today*, when you start in the app and in the sensor for the next workout. Until now the first plan by name always applied; that stays so as long as you choose none.
+
+### Fixed
+- **Weight suggestions with several plans:** when an exercise is in two plans with different rep ranges (after an import, say), the suggestion followed the plan changed last, even while you trained the other one. Now the range of the training day you last trained the exercise with applies.
+
 ## 2.2.2
 
 ### Fixed

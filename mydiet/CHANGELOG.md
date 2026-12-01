@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.3.0
+
+### Neu
+- **Aktiver Trainingsplan:** Hast Du mehrere Pläne (z. B. einen fürs Studio und einen für den Urlaub), wählst Du, welcher gilt: im Web unter *Training → Pläne* mit **Aktiv setzen**, in der HAFS-App 0.9.0 mit dem Stern vor dem Plan. Vorgeschlagen werden dann die Trainingstage dieses Plans, auf *Heute*, beim Start in der App und im Sensor für das nächste Training. Bisher galt immer der erste Plan nach dem Alphabet; das bleibt so, solange Du keinen wählst.
+
+### Behoben
+- **Gewichtsvorschläge bei mehreren Plänen:** Steht eine Übung in zwei Plänen mit verschiedenem Wiederholungsbereich (etwa nach einem Import), richtete sich der Vorschlag nach dem zuletzt geänderten Plan, auch wenn Du den anderen trainierst. Jetzt gilt der Bereich des Trainingstags, mit dem Du die Übung zuletzt trainiert hast.
+
 ## 2.2.2
 
 ### Behoben
