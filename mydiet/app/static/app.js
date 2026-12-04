@@ -654,6 +654,7 @@ const EN = {
   "Zeitraum B, von": "Period B, from",
   "Zeitraum B, bis": "Period B, to",
   "Gegessen": "Eaten",
+  "Danach am Tag": "Day after adding",
   "Übrig": "Left",
   "Zu viel": "Over",
   "Summe": "Total",
@@ -1725,6 +1726,7 @@ Object.assign(LANGS, {
     "Zeitraum B, von": "Période B, du",
     "Zeitraum B, bis": "Période B, au",
     "Gegessen": "Consommé",
+    "Danach am Tag": "Journée après ajout",
     "Übrig": "Restant",
     "Zu viel": "En trop",
     "Summe": "Total",
@@ -2777,6 +2779,7 @@ Object.assign(LANGS, {
     "Zeitraum B, von": "Periodo B, desde",
     "Zeitraum B, bis": "Periodo B, hasta",
     "Gegessen": "Consumido",
+    "Danach am Tag": "Día tras añadir",
     "Übrig": "Restante",
     "Zu viel": "De más",
     "Summe": "Total",
@@ -3841,6 +3844,7 @@ Object.assign(LANGS, {
     "Zeitraum B, von": "Periode B, van",
     "Zeitraum B, bis": "Periode B, tot",
     "Gegessen": "Gegeten",
+    "Danach am Tag": "Dag na toevoegen",
     "Übrig": "Over",
     "Zu viel": "Te veel",
     "Summe": "Totaal",
@@ -4905,6 +4909,7 @@ Object.assign(LANGS, {
     "Zeitraum B, von": "Periodo B, dal",
     "Zeitraum B, bis": "Periodo B, al",
     "Gegessen": "Mangiato",
+    "Danach am Tag": "Giornata dopo l’aggiunta",
     "Übrig": "Rimanente",
     "Zu viel": "In eccesso",
     "Summe": "Totale",
@@ -5969,6 +5974,7 @@ Object.assign(LANGS, {
     "Zeitraum B, von": "Período B, de",
     "Zeitraum B, bis": "Período B, até",
     "Gegessen": "Consumido",
+    "Danach am Tag": "Dia após adicionar",
     "Übrig": "Restante",
     "Zu viel": "Em excesso",
     "Summe": "Total",
@@ -7033,6 +7039,7 @@ Object.assign(LANGS, {
     "Zeitraum B, von": "Okres B, od",
     "Zeitraum B, bis": "Okres B, do",
     "Gegessen": "Zjedzone",
+    "Danach am Tag": "Dzień po dodaniu",
     "Übrig": "Pozostało",
     "Zu viel": "Za dużo",
     "Summe": "Suma",
@@ -7771,6 +7778,34 @@ function budgetCard(d) {
   };
   return h("div", { class: "card budget" }, eq, bar, legend,
     h("div", { class: "macros" }, macro("Kohlenhydrate", "carbs", "m-carbs"), macro("Fett", "fat", "m-fat"), macro("Eiweiß", "protein", "m-protein")));
+}
+
+// The amounts of an entry about to be added, and below them what it does to the day: per meter now → after / goal,
+// the bar showing what is eaten and, lighter, what this entry adds. Without the open day's data only the amounts show.
+function nutrientPreview() {
+  const amounts = h("div", { class: "preview" }), impact = h("div", { class: "day-impact" });
+  const el = h("div", {}, amounts, impact);
+  function set(a) {
+    amounts.replaceChildren(
+      h("span", {}, h("b", {}, n0(a.kcal)), " kcal"), h("span", {}, h("b", {}, n0(a.carbs)), " g KH"),
+      h("span", {}, h("b", {}, n0(a.fat)), " g Fett"), h("span", {}, h("b", {}, n0(a.protein)), " g Eiweiß"));
+    const d = state.data;
+    if (!d || !d.totals || !d.goal) { impact.replaceChildren(); return; }
+    const row = (label, key, cls, unit) => {
+      const now = d.totals[key] || 0, add = a[key] || 0, after = now + add, goal = d.goal[key] || 0;
+      const scale = Math.max(goal, after) || 1, over = goalOver(after, goal);
+      return h("div", { class: "macro " + cls },
+        h("div", { class: "macro-head" }, h("span", {}, label),
+          h("span", { class: over ? "over" : "" }, n0(now), " → ", h("b", {}, n0(after)), goal ? ` / ${n0(goal)} ${unit}` : ` ${unit}`)),
+        h("div", { class: "bar" },
+          h("i", { class: over ? "over" : "", style: `width:${Math.min(now, scale) / scale * 100}%` }),
+          h("i", { class: "add" + (over ? " over" : ""), style: `width:${Math.max(0, Math.min(add, scale - now)) / scale * 100}%` })));
+    };
+    impact.replaceChildren(h("div", { class: "muted" }, "Danach am Tag"),
+      h("div", { class: "macros" }, row("Kalorien", "kcal", "m-kcal", "kcal"), row("Kohlenhydrate", "carbs", "m-carbs", "g"),
+        row("Fett", "fat", "m-fat", "g"), row("Eiweiß", "protein", "m-protein", "g")));
+  }
+  return { el, set };
 }
 
 // ---------------------------------------------------------------- meal suggestions (optional)
@@ -8652,15 +8687,13 @@ async function openAdd(meal, { scan = false } = {}) {
 
   function select(f) {
     const grams = h("input", { type: "number", step: "any", min: gMin(), value: gShow(f.serving_g || 100), oninput: preview });
-    const pv = h("div", { class: "preview" });
+    const pv = nutrientPreview();
     function preview() {
       const k = (gRead(grams.value) || 0) / 100;
-      pv.replaceChildren(
-        h("span", {}, h("b", {}, n0(f.kcal * k)), " kcal"), h("span", {}, h("b", {}, n0(f.carbs * k)), " g KH"),
-        h("span", {}, h("b", {}, n0(f.fat * k)), " g Fett"), h("span", {}, h("b", {}, n0(f.protein * k)), " g Eiweiß"));
+      pv.set({ kcal: f.kcal * k, carbs: f.carbs * k, fat: f.fat * k, protein: f.protein * k });
     }
     preview();
-    detail.replaceChildren(h("h3", {}, f.name), portionPicker(f, grams) || "", h("label", {}, amtLabel()), grams, pv,
+    detail.replaceChildren(h("h3", {}, f.name), portionPicker(f, grams) || "", h("label", {}, amtLabel()), grams, pv.el,
       h("div", { class: "actions" },
         h("button", { class: "flat", onclick: back }, "Zurück"),
         h("button", { onclick: async () => {
@@ -8675,15 +8708,13 @@ async function openAdd(meal, { scan = false } = {}) {
   // a frequently used diary entry: re-add it with the last amount (scaled from the stored snapshot)
   function selectEntry(it) {
     const grams = h("input", { type: "number", step: "any", min: gMin(), value: gShow(it.grams), oninput: preview });
-    const pv = h("div", { class: "preview" });
+    const pv = nutrientPreview();
     function preview() {
       const k = (gRead(grams.value) || 0) / it.grams;
-      pv.replaceChildren(
-        h("span", {}, h("b", {}, n0(it.kcal * k)), " kcal"), h("span", {}, h("b", {}, n0(it.carbs * k)), " g KH"),
-        h("span", {}, h("b", {}, n0(it.fat * k)), " g Fett"), h("span", {}, h("b", {}, n0(it.protein * k)), " g Eiweiß"));
+      pv.set({ kcal: it.kcal * k, carbs: it.carbs * k, fat: it.fat * k, protein: it.protein * k });
     }
     preview();
-    detail.replaceChildren(h("h3", {}, it.name), h("label", {}, amtLabel()), grams, pv,
+    detail.replaceChildren(h("h3", {}, it.name), h("label", {}, amtLabel()), grams, pv.el,
       h("div", { class: "actions" },
         h("button", { class: "flat", onclick: back }, "Zurück"),
         h("button", { onclick: async () => {
@@ -8698,17 +8729,15 @@ async function openAdd(meal, { scan = false } = {}) {
 
   function selectSaved(s) {
     const factor = h("input", { type: "number", step: "any", min: "0.1", value: 1, oninput: preview });
-    const pv = h("div", { class: "preview" });
+    const pv = nutrientPreview();
     function preview() {
       const k = num(factor.value) || 0;
-      pv.replaceChildren(
-        h("span", {}, h("b", {}, n0(s.kcal * k)), " kcal"), h("span", {}, h("b", {}, n0(s.carbs * k)), " g KH"),
-        h("span", {}, h("b", {}, n0(s.fat * k)), " g Fett"), h("span", {}, h("b", {}, n0(s.protein * k)), " g Eiweiß"));
+      pv.set({ kcal: s.kcal * k, carbs: s.carbs * k, fat: s.fat * k, protein: s.protein * k });
     }
     preview();
     detail.replaceChildren(h("h3", {}, s.name),
       h("div", { class: "muted" }, s.items.map(i => entryLabel(i)).join(" · ")),
-      h("label", {}, "Portionen"), factor, pv,
+      h("label", {}, "Portionen"), factor, pv.el,
       h("div", { class: "actions" },
         h("button", { class: "flat", onclick: back }, "Zurück"),
         h("button", { onclick: async () => {

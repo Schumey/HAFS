@@ -286,6 +286,13 @@ dialog h2 { margin-bottom: 12px; font-size: 18px; }
 .results button.food:hover { background: var(--secondary-background-color); }
 .preview { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; color: var(--secondary-text-color); }
 .preview b { color: var(--primary-text-color); }
+.day-impact:not(:empty) { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
+.day-impact .macros { grid-template-columns: repeat(2, 1fr); gap: 8px 16px; margin-top: 6px; }
+.day-impact .macro-head b { font-weight: 600; }
+.day-impact .bar { display: flex; }
+.day-impact .bar > i { flex: none; border-radius: 0; }
+.day-impact .bar > i.add { opacity: .45; }
+.macro.m-kcal { --mc: var(--primary-color); }
 
 @media (max-width: 560px) {
   main { padding: 8px; }

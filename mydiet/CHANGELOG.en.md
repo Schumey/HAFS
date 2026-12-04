@@ -2,6 +2,11 @@
 
 All notable changes to the add-on. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The German [CHANGELOG.md](CHANGELOG.md) is the complete history; this English version covers 1.0.0 and later.
 
+## 2.4.0
+
+### New
+- **Day preview when adding:** below the entry's values the dialog now shows “Day after adding”: calories, carbs, fat and protein each as now → after / goal, the bar showing what you have eaten and, lighter, the new entry. Whatever would go over the goal turns red (following your goal mode). The values follow the amount or the portions as you type; this applies to foods, “Frequently used” and “My meals”.
+
 ## 2.3.0
 
 ### New

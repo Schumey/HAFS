@@ -18,7 +18,7 @@ Das Tagebuch zeigt einen Tag mit seinen Mahlzeiten, den Summen für Kalorien und
    - **★ Favoriten**: Lebensmittel, die Du auf der Seite *Lebensmittel* mit ☆ markiert hast.
    - **Meine Mahlzeiten**: gespeicherte Mahlzeiten.
 3. Suche im Feld **Suchen…** oder tippe auf einen Treffer. Mit der Zusatzfunktion „Weitere Datenquellen“ erscheinen auch Online-Treffer.
-4. Gib die Menge ein. Die Vorschau zeigt die Werte. Tippe auf **Hinzufügen**.
+4. Gib die Menge ein. Die Vorschau zeigt die Werte und darunter unter „Danach am Tag“, wo Du mit Kalorien und Makros danach stehst (bisher → danach / Ziel, über dem Ziel rot). Tippe auf **Hinzufügen**.
 5. Gibt es das Lebensmittel noch nicht, tippe unter dem Suchfeld auf **+ Neu** oder **Scannen** (siehe [Barcode-Scanner](barcode.md)).
 
 Ein Eintrag mit einem Tipp: Unter **Häufig verwendet** trägst Du ein zuletzt gegessenes Lebensmittel mit seiner letzten Menge neu ein.

@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Add-on. Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.4.0
+
+### Neu
+- **Vorschau auf den Tag beim Hinzufügen:** Unter den Werten des Eintrags zeigt der Dialog jetzt „Danach am Tag“: Kalorien, Kohlenhydrate, Fett und Eiweiß jeweils als bisher → danach / Ziel, im Balken das Gegessene und heller der neue Eintrag. Was über das Ziel ginge, wird rot (nach Deinem Zielmodus). Die Werte folgen der Menge bzw. den Portionen beim Tippen; das gilt für Lebensmittel, „Häufig verwendet“ und „Meine Mahlzeiten“.
+
 ## 2.3.0
 
 ### Neu

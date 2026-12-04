@@ -18,7 +18,7 @@ The diary shows one day with its meals, the totals for calories and macros, the 
    - **★ Favorites**: foods you marked with ☆ on the *Foods* page.
    - **My meals**: saved meals.
 3. Search in the **Search…** field or tap a result. With the optional feature “More data sources” online results appear too.
-4. Enter the amount. The preview shows the values. Tap **Add**.
+4. Enter the amount. The preview shows the values and, below under “Day after adding”, where you would stand with calories and macros (now → after / goal, red above the goal). Tap **Add**.
 5. If the food does not exist yet, tap **+ New** or **Scan** below the search field (see [Barcode scanner](barcode.md)).
 
 One-tap logging: under **Frequently used** you re-log a recently eaten food with its last amount.
